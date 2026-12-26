@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>consent-kit-dpdp demo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="site/site.css">
+<script>
+window.consentKitConfig = {
+  storageKey: 'consent-kit-demo',
+  theme: { accent: '#0b5d4b' },
+  contact: { name: { en: 'Privacy desk', hi: 'गोपनीयता डेस्क' }, email: 'privacy@example.com' },
+  links: { rights: '#rights', complaint: '#complaints' },
+  purposes: [
+    { id: 'necessary', required: true,
+      name: { en: 'Running this demo', hi: 'यह डेमो चलाना' },
+      description: { en: 'Remembers your answer in this browser.', hi: 'आपका उत्तर इस ब्राउज़र में याद रखता है।' },
+      data: { en: ['Your consent record'], hi: ['आपका सहमति रिकॉर्ड'] } },
+    { id: 'analytics',
+      name: { en: 'Visit statistics', hi: 'विज़िट के आँकड़े' },
+      description: { en: 'A pretend counter that writes one line below.', hi: 'एक नकली काउंटर जो नीचे एक पंक्ति लिखता है।' },
+      data: { en: ['Number of visits'], hi: ['विज़िट की संख्या'] }, cookies: ['demo_visits'] },
+    { id: 'ads',
+      name: { en: 'Advertising', hi: 'विज्ञापन' },
+      description: { en: 'A pretend ad tag that writes one line below.', hi: 'एक नकली विज्ञापन टैग जो नीचे एक पंक्ति लिखता है।' },
+      data: { en: ['Ad clicks'], hi: ['विज्ञापन क्लिक'] } }
+  ]
+};
+</script>
+<script src="dist/consent-kit.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>Working demo</h1>
+  <p class="lead">Two pretend tracking scripts sit on this page as blocked tags. Each one adds a line below when it runs. Reject, accept, reload or withdraw, and watch what happens.</p>
+  <nav><a href="./">Configurator</a><a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp">Source and README</a><a href="#" data-consent-open>Privacy choices</a></nav>
+</header>
+<main style="padding-bottom:320px">
+  <section style="margin-top:20px"><h2>Scripts that have run on this page</h2><ul id="ran" aria-live="polite"></ul><p id="none">None yet.</p></section>
+  <section><h2>Saved consent record</h2><pre id="record" tabindex="0">No choice yet.</pre>
+    <button type="button" onclick="localStorage.removeItem('consent-kit-demo');location.reload()">Forget my choice and start again</button></section>
+  <section id="rights"><h2>Data rights</h2><p>A real site would explain here how to ask for access, correction or erasure.</p></section>
+  <section id="complaints"><h2>Complaints</h2><p>A real site would explain here how to reach its grievance contact and the Data Protection Board of India.</p></section>
+</main>
+<script>
+function line(text) {
+  const li = document.createElement('li'); li.textContent = text;
+  document.getElementById('ran').append(li); document.getElementById('none').hidden = true;
+}
+const draw = () => { const r = ConsentKit.getRecord(); document.getElementById('record').textContent = r ? JSON.stringify(r, null, 2) : 'No choice yet.'; };
+ConsentKit.on('ready', draw); ConsentKit.on('change', draw);
+</script>
+<script type="text/plain" data-consent="analytics">
+  const n = Number((document.cookie.match(/demo_visits=(\d+)/) || [])[1] || 0) + 1;
+  document.cookie = 'demo_visits=' + n + '; path=/; max-age=86400; samesite=lax';
+  line('Visit statistics ran. Visits counted: ' + n);
+</script>
+<script type="text/plain" data-consent="ads">line('Advertising ran.');</script>
+</body>
+</html>

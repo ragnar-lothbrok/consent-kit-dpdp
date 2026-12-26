@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>consent-kit-dpdp: set up a consent banner you host yourself</title>
+<meta name="description" content="Edit purposes, text and colours, see the banner live, and copy the code. No server and no external requests.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230b5d4b'/%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<header>
+  <h1>Set up a consent banner you host yourself</h1>
+  <p class="lead">Fill in what your site does with personal data. The preview updates as you type. Then copy the code. Nothing you type here leaves this page.</p>
+  <nav aria-label="Project links">
+    <a href="demo.html">Working demo</a>
+    <a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp">Source and README</a>
+    <a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp/blob/main/docs/DPDP-MAPPING.md">How features relate to the DPDP Act</a>
+  </nav>
+  <p class="legal"><strong>Not legal advice.</strong> A banner does not make a site meet the DPDP Act or the GDPR by itself. The Hindi text has not yet been reviewed by a native speaker.</p>
+</header>
+<main class="cols">
+  <form id="form" autocomplete="off" onsubmit="return false">
+    <fieldset><legend>Notice</legend>
+      <div class="grid">
+        <label class="f"><span>Mode</span><select name="mode"><option value="dpdp">DPDP (India)</option><option value="gdpr">GDPR style</option></select></label>
+        <label class="f"><span>First screen</span><select name="layout"><option value="full">All purposes</option><option value="compact">Short, purposes one click away</option></select></label>
+        <label class="f"><span>Starting language</span><select name="language"><option value="auto">Same as the page</option><option value="en">English</option><option value="hi">Hindi</option></select></label>
+        <label class="f"><span>Notice version</span><input name="noticeVersion"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Look</legend>
+      <div class="grid">
+        <label class="f"><span>Position</span><select name="position"><option value="bottom">Bottom, full width</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option><option value="center">Centre, blocks the page</option></select></label>
+        <label class="f"><span>Buttons</span><input type="color" name="accent"></label>
+        <label class="f"><span>Background</span><input type="color" name="background"></label>
+        <label class="f"><span>Text</span><input type="color" name="text"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Text and purposes</legend>
+      <div class="bar">
+        <label class="f"><span>Write text in</span><select id="textlang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></label>
+        <button type="button" id="add">Add a purpose</button>
+      </div>
+      <p style="font-size:14px;color:var(--soft)">Text left empty in Hindi is shown in English. Leave the title and introduction empty to use the built-in text.</p>
+      <div class="grid">
+        <label class="f"><span>Title</span><input id="t-title"></label>
+      </div>
+      <label class="f" style="margin:10px 0 14px"><span>Introduction</span><textarea id="t-intro"></textarea></label>
+      <div id="purposes"></div>
+    </fieldset>
+    <fieldset><legend>Contact and links</legend>
+      <div class="grid">
+        <label class="f"><span>Contact name or role</span><input name="contactName"></label>
+        <label class="f"><span>Contact email</span><input name="contactEmail" type="email"></label>
+        <label class="f"><span>Data rights page</span><input name="rights"></label>
+        <label class="f"><span>How to complain page</span><input name="complaint"></label>
+        <label class="f"><span>Privacy policy</span><input name="privacy"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Behaviour</legend>
+      <div class="grid">
+        <label class="f"><span>Ask again after (days)</span><input name="expiresDays" type="number" min="0" step="1"></label>
+        <label class="f"><span>After withdrawal</span><select name="reload"><option value="ask">Offer a reload</option><option value="auto">Reload at once</option><option value="never">Do nothing more</option></select></label>
+      </div>
+      <label class="tick"><input type="checkbox" name="reopenButton"> Show the floating “Privacy choices” button</label>
+      <label class="tick"><input type="checkbox" name="googleConsentMode"> Send Google Consent Mode v2 signals</label>
+    </fieldset>
+  </form>
+  <div class="side">
+    <section aria-label="Preview">
+      <div class="bar"><h2>Preview</h2>
+        <div class="bar"><button type="button" id="wide" aria-pressed="true">Wide</button><button type="button" id="phone" aria-pressed="false">Phone</button><button type="button" id="again">Ask again</button></div>
+      </div>
+      <div class="stage"><iframe id="preview" src="site/preview.html" title="Banner preview"></iframe></div>
+    </section>
+    <section aria-labelledby="ch"><h2 id="ch">Still missing</h2><div id="checkbox-out" aria-live="polite"></div></section>
+    <section aria-labelledby="out">
+      <div class="bar"><h2 id="out">Your code</h2><a class="btn" href="dist/consent-kit.min.js" download>Download the script</a></div>
+      <p>1. Put <code>consent-kit.min.js</code> on your own site. Paste this in <code>&lt;head&gt;</code>, before any other script.</p>
+      <div class="bar"><span></span><button type="button" class="go" data-copy="code">Copy code</button></div>
+      <pre id="code" tabindex="0" aria-label="Code for the head of your page"></pre>
+      <p>2. Change each script that needs consent so it waits for its purpose.</p>
+      <div class="bar"><span></span><button type="button" data-copy="tags">Copy examples</button></div>
+      <pre id="tags" tabindex="0" aria-label="Examples of blocked scripts"></pre>
+      <p id="copied" role="status"></p>
+    </section>
+  </div>
+</main>
+<footer>MIT licence. This page makes no external requests, sets no cookies and has no analytics.</footer>
+<script src="dist/consent-kit.min.js"></script>
+<script src="site/configurator.js"></script>
+</body>
+</html>

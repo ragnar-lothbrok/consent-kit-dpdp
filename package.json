@@ -1,0 +1,23 @@
+{
+  "name": "consent-kit-dpdp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted consent banner for websites, written with India's DPDP Act in mind. No dependencies, no external requests.",
+  "license": "MIT",
+  "author": "Raghunandan Gupta",
+  "homepage": "https://ragnar-lothbrok.github.io/consent-kit-dpdp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ragnar-lothbrok/consent-kit-dpdp.git"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

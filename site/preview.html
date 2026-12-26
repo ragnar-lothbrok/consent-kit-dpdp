@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title>
+<style>body{margin:0;padding:22px;font:15px/1.6 system-ui,sans-serif;color:#555;background:#fff}i{display:block;height:11px;border-radius:5px;background:#e7e6e1;margin:12px 0}</style>
+</head>
+<body>
+<strong>Your page</strong><i style="width:70%"></i><i></i><i style="width:85%"></i><i style="width:50%"></i>
+<a href="#" data-consent-open>Privacy choices (footer link)</a>
+<script src="../dist/consent-kit.min.js"></script>
+<script>
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.source !== parent || !e.data || !e.data.config) return;
+  const key = 'consent-kit-preview';
+  if (e.data.reset) localStorage.removeItem(key);
+  ConsentKit.init({ ...e.data.config, storageKey: key, googleConsentMode: false, reload: 'never',
+    // Listed names are not cleared here: this page shares its address with others.
+    purposes: e.data.config.purposes.map((p) => ({ ...p, cookies: [], storage: [] })) });
+});
+parent.postMessage('preview-ready', location.origin);
+</script>
+</body>
+</html>
