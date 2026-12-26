@@ -373,6 +373,7 @@ describe('consent-kit', { concurrency: 4 }, () => {
     await s.page.getByRole('button', { name: 'Privacy choices' }).click();
     await s.act('withdrawAll');
     equal(await s.page.evaluate(() => ConsentKit.hasConsent('analytics')), false);
+    equal(await s.page.evaluate(() => ConsentKit.getRecord().action), 'withdraw');
     await s.context.close();
   });
 

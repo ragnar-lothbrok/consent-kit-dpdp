@@ -13,9 +13,11 @@ addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== parent || !e.data || !e.data.config) return;
   const key = 'consent-kit-preview';
   if (e.data.reset) localStorage.removeItem(key);
+  const typing = parent.document.activeElement; // a centred preview takes focus, so give it back
   ConsentKit.init({ ...e.data.config, storageKey: key, googleConsentMode: false, reload: 'never',
     // Listed names are not cleared here: this page shares its address with others.
     purposes: e.data.config.purposes.map((p) => ({ ...p, cookies: [], storage: [] })) });
+  if (typing && typing !== parent.document.body) typing.focus({ preventScroll: true });
 });
 parent.postMessage('preview-ready', location.origin);
 </script>

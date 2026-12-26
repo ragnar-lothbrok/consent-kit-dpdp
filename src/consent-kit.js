@@ -396,6 +396,7 @@ function button(key, cls, onclick) {
 
 function noticeView(d, choices) {
   const settings = view === 'settings';
+  const withdrawing = settings && optional().some((p) => granted(p.id));
   const compact = !settings && !choices.$open && (cfg.layout || (cfg.mode === 'gdpr' ? 'compact' : 'full')) === 'compact';
   const inputs = {};
   const current = () => {
@@ -451,7 +452,7 @@ function noticeView(d, choices) {
       settings && record && button('download', 'plain small', download)),
     el('div', { class: 'actions' },
       // Same style and size, so neither answer is pushed.
-      button(settings && optional().some((p) => granted(p.id)) ? 'withdrawAll' : 'rejectAll', 'main', () => decide({}, 'reject_all')),
+      button(withdrawing ? 'withdrawAll' : 'rejectAll', 'main', () => decide({}, withdrawing ? 'withdraw' : 'reject_all')),
       button('acceptAll', 'main', () => decide(all(true), 'accept_all')),
       compact
         ? button('choose', 'plain wide', () => show('banner', { ...choices, $open: true }))

@@ -533,6 +533,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
   }
   function noticeView(d, choices) {
     const settings = view === "settings";
+    const withdrawing = settings && optional().some((p) => granted(p.id));
     const compact = !settings && !choices.$open && (cfg.layout || (cfg.mode === "gdpr" ? "compact" : "full")) === "compact";
     const inputs = {};
     const current = () => {
@@ -603,7 +604,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
         "div",
         { class: "actions" },
         // Same style and size, so neither answer is pushed.
-        button(settings && optional().some((p) => granted(p.id)) ? "withdrawAll" : "rejectAll", "main", () => decide({}, "reject_all")),
+        button(withdrawing ? "withdrawAll" : "rejectAll", "main", () => decide({}, withdrawing ? "withdraw" : "reject_all")),
         button("acceptAll", "main", () => decide(all(true), "accept_all")),
         compact ? button("choose", "plain wide", () => show("banner", { ...choices, $open: true })) : button("save", "plain wide", () => decide(current(), "custom")),
         settings && button("close", "plain wide", closeDialog)
