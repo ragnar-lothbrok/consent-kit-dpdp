@@ -78,12 +78,24 @@ function hash(str) { // FNV-1a. Spots changed notices; it is not a signature.
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+// The Google signals a purpose really sends: none unless the mapping is on.
+function signalsOf(p) {
+  return cfg.googleConsentMode ? GCM_KEYS.filter((k) => [].concat(p.google || []).includes(k)) : [];
+}
+
+// Covers what the visitor agreed to. The cookies and storage lists are left
+// out on purpose: they only say what to delete, so editing them starts no new
+// use of personal data.
 function fingerprint() {
   const strict = cfg.repromptOn !== 'version';
   const what = cfg.purposes.map((p) => (strict
     ? [p.id, !!p.required, p.name, p.description, p.data, p.recipients, p.retention]
     : [p.id, !!p.required]));
-  return hash(JSON.stringify([cfg.mode, String(cfg.noticeVersion), what]));
+  const parts = [cfg.mode, String(cfg.noticeVersion), what];
+  // Added only when in use, so sites without Google signals keep their records.
+  const google = cfg.purposes.map(signalsOf);
+  if (google.some((g) => g.length)) parts.push(google);
+  return hash(JSON.stringify(parts));
 }
 
 function emit(name, detail) {
@@ -292,7 +304,7 @@ function updateGoogle(command) {
   const gtag = function () { window.dataLayer.push(arguments); };
   const signals = {};
   GCM_KEYS.forEach((k) => {
-    signals[k] = command === 'update' && cfg.purposes.some((p) => (p.google || []).includes(k) && granted(p.id)) ? 'granted' : 'denied';
+    signals[k] = command === 'update' && cfg.purposes.some((p) => signalsOf(p).includes(k) && granted(p.id)) ? 'granted' : 'denied';
   });
   if (command === 'default') { signals.security_storage = 'granted'; signals.wait_for_update = 500; }
   gtag('consent', command, signals);

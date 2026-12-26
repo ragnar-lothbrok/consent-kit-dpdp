@@ -1,4 +1,4 @@
-/*! consent-kit-dpdp v0.1.0 | MIT | https://github.com/ragnar-lothbrok/consent-kit-dpdp */
+/*! consent-kit-dpdp v0.1.1 | MIT | https://github.com/ragnar-lothbrok/consent-kit-dpdp */
 (() => {
   // locales/en.json
   var en_default = {
@@ -202,10 +202,16 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
     return (h >>> 0).toString(16).padStart(8, "0");
   }
+  function signalsOf(p) {
+    return cfg.googleConsentMode ? GCM_KEYS.filter((k) => [].concat(p.google || []).includes(k)) : [];
+  }
   function fingerprint() {
     const strict = cfg.repromptOn !== "version";
     const what = cfg.purposes.map((p) => strict ? [p.id, !!p.required, p.name, p.description, p.data, p.recipients, p.retention] : [p.id, !!p.required]);
-    return hash(JSON.stringify([cfg.mode, String(cfg.noticeVersion), what]));
+    const parts = [cfg.mode, String(cfg.noticeVersion), what];
+    const google = cfg.purposes.map(signalsOf);
+    if (google.some((g) => g.length)) parts.push(google);
+    return hash(JSON.stringify(parts));
   }
   function emit(name, detail) {
     (listeners[name] || []).slice().forEach((fn) => {
@@ -272,7 +278,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
       noticeVersion: String(cfg.noticeVersion),
       fingerprint: fingerprint(),
       language: lang,
-      kit: "0.1.0"
+      kit: "0.1.1"
     };
     try {
       localStorage.setItem(cfg.storageKey, JSON.stringify({ ...record, history }));
@@ -419,7 +425,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     };
     const signals = {};
     GCM_KEYS.forEach((k) => {
-      signals[k] = command === "update" && cfg.purposes.some((p) => (p.google || []).includes(k) && granted(p.id)) ? "granted" : "denied";
+      signals[k] = command === "update" && cfg.purposes.some((p) => signalsOf(p).includes(k) && granted(p.id)) ? "granted" : "denied";
     });
     if (command === "default") {
       signals.security_storage = "granted";
@@ -740,7 +746,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     else start();
   }
   var api = {
-    version: "0.1.0",
+    version: "0.1.1",
     init,
     destroy,
     open,

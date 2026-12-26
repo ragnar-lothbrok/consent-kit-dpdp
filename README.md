@@ -14,10 +14,10 @@ It is one script and a config object. It has no dependencies, needs no server an
 - Shows each purpose with its own tick box and the personal data it uses.
 - Gives Accept all and Reject all the same size, colour and position.
 - Keeps a "Privacy choices" button on the page, so withdrawing takes two clicks.
-- Saves a consent record in the browser, and asks again when your purposes change.
+- Saves a consent record in the browser, and asks again when [the purposes change](#when-visitors-are-asked-again).
 - Lets the visitor download that record, with the notice text, as JSON.
 - Has English and Hindi text, and takes other languages from the config. **The Hindi was not written by a native speaker and needs a review before you rely on it.**
-- Works with a keyboard and screen readers, and respects reduced motion.
+- Can be used with a keyboard, and respects reduced motion. It has labels, roles and announcements for screen readers, but has not yet been tested with a real one.
 - Can send Google Consent Mode v2 signals, if you turn that on.
 
 ## Quick start
@@ -37,7 +37,11 @@ window.consentKitConfig = {
     { id: 'analytics', name: { en: 'Visit statistics', hi: 'विज़िट के आँकड़े' },
       description: { en: 'Shows us which pages are used.', hi: 'हमें बताता है कि कौन से पेज देखे जाते हैं।' },
       data: { en: ['Pages viewed', 'Device type'], hi: ['देखे गए पेज', 'डिवाइस का प्रकार'] },
-      cookies: ['_ga*'] }
+      cookies: ['_ga*'] },
+    { id: 'video', name: { en: 'Videos', hi: 'वीडियो' },
+      description: { en: 'Plays videos hosted by another company.', hi: 'दूसरी कंपनी के यहाँ रखे वीडियो चलाता है।' },
+      data: { en: ['IP address', 'Videos watched'], hi: ['आईपी पता', 'देखे गए वीडियो'] },
+      recipients: { en: 'Our video provider', hi: 'हमारा वीडियो प्रदाता' } }
   ]
 };
 </script>
@@ -50,7 +54,7 @@ window.consentKitConfig = {
 <script type="text/plain" data-consent="analytics" data-src="https://example.com/tag.js"></script>
 
 <script type="text/plain" data-consent="analytics">
-  startCounting();
+  console.log('Analytics is allowed');
 </script>
 
 <iframe data-consent="video" data-src="https://example.com/embed" title="Video"></iframe>
@@ -79,14 +83,14 @@ Scripts run one at a time in page order. Tags added to the page later are picked
 | `mode` | `'dpdp'` | `'gdpr'` changes the introduction and complaint text, and uses the short first screen. |
 | `purposes` | `[]` | See below. |
 | `noticeVersion` | `'1'` | Change it to ask everyone again. |
-| `repromptOn` | `'purposes'` | Any edit to a purpose asks again. With `'version'`, only a new `noticeVersion`, mode or list of purposes does. Use that for spelling fixes. |
+| `repromptOn` | `'purposes'` | Or `'version'`, which ignores wording changes. See [When visitors are asked again](#when-visitors-are-asked-again). |
 | `expiresDays` | `365` | Ask again after this many days. `0` means never. Neither law sets this number, so choose your own. |
 | `language` | `'auto'` | `'auto'` follows `<html lang>`. Otherwise a code such as `'hi'`. |
 | `languages` | `{}` | More languages. See [Adding a language](#adding-a-language). |
 | `showLanguages` | all | Codes to offer, for example `['en']` to hide Hindi. |
 | `layout` | by mode | `'full'` lists all purposes at once. `'compact'` puts them one click away. |
 | `position` | `'bottom'` | Or `'bottom-left'`, `'bottom-right'`, `'center'`. The centred one blocks the page. |
-| `theme` | | `accent`, `accentText`, `background`, `text`, `radius`. Use hex colours. |
+| `theme` | see right | `accent` `'#1d4ed8'`, `background` `'#ffffff'`, `text` `'#1a1a1a'`, `radius` `12` (a number, in pixels). `accentText` is black or white, whichever reads better on `accent`. Use hex colours. |
 | `reopenButton` | `true` | If you set `false`, add your own `data-consent-open` link. |
 | `reopenPosition` | `'left'` | Or `'right'`. |
 | `reload` | `'ask'` | After withdrawal: offer a reload, reload at once (`'auto'`), or `'never'`. |
@@ -102,6 +106,25 @@ Each purpose takes `id`, `name`, `description` and `data`, plus these optional f
 
 Mark a purpose `required` only if the site cannot work without it. The visitor cannot turn it off, so it is not based on consent and you need another legal ground for it.
 
+## When visitors are asked again
+
+A changed notice makes the old consent invalid. Everything optional is blocked and the banner returns. The old record moves to the history.
+
+| What changed | `repromptOn: 'purposes'` | `repromptOn: 'version'` |
+| --- | --- | --- |
+| `noticeVersion` or `mode` | asks | asks |
+| A purpose added, removed or moved, or its `id` or `required` changed | asks | asks |
+| The Google signals in use, by editing `google` or switching `googleConsentMode` | asks | asks |
+| `name`, `description`, `data`, `recipients` or `retention` of a purpose, in any language | asks | does not ask |
+| `cookies` or `storage` of a purpose | does not ask | does not ask |
+| Anything else, such as `text`, `contact`, `links`, `theme` or `languages` | does not ask | does not ask |
+
+They are also asked when the record is older than `expiresDays`, or is missing or damaged.
+
+`cookies` and `storage` only list names to delete, so editing them starts no new use of data. **If a script begins to set a new cookie for a new reason, that is a change of purpose.** Update `description` or `data`, or raise `noticeVersion`. The same goes for changes to `text` that alter what people agree to. The kit cannot see what your scripts do.
+
+Use `'version'` if you want to fix spelling without asking again, and raise `noticeVersion` yourself when the meaning changes.
+
 ## API
 
 ```js
@@ -115,11 +138,28 @@ ConsentKit.exportData();              // the record with the notice text
 ConsentKit.downloadRecord();
 ConsentKit.setLanguage('hi');
 ConsentKit.check(config);             // list of missing notice fields
+ConsentKit.version;                   // for example '0.1.1'
+ConsentKit.init(config);              // start, or start again with a new config
+ConsentKit.destroy();                 // take the kit off the page
 
 const stop = ConsentKit.on('change', ({ purposes, withdrawn, record }) => {});
 ```
 
-Events are `ready`, `prompt`, `open`, `change` and `withdraw`. They are also sent to `document` as `consentkit:change` and so on, which is handy for listeners added before the script loads. To start the kit yourself, leave out `consentKitConfig` and call `ConsentKit.init(config)`.
+`destroy()` removes the banner and button and stops watching the page. The saved record stays, and so do scripts that already ran. Marked scripts stay blocked until you call `init()` again.
+
+| Event | When | What the listener gets |
+| --- | --- | --- |
+| `prompt` | The banner is shown on page load because there is no valid record | nothing |
+| `ready` | The kit has started, after `prompt` if there is one | `{ purposes, record }` |
+| `open` | The settings are opened | nothing |
+| `change` | A choice is saved, here or in another tab, even if it is the same as before | `{ purposes, withdrawn, record }` |
+| `withdraw` | Straight after `change`, if a purpose was turned off | `{ purposes, withdrawn, record }` |
+
+`purposes` maps each id to `true` or `false`. `withdrawn` lists the ids just turned off. `record` is the saved record, or `null`.
+
+`on()` returns a function that removes the listener. The same events go to `document` as `consentkit:ready` and so on, with the object in `event.detail`. Use those to listen before the script loads.
+
+To start the kit yourself, leave out `consentKitConfig` and call `ConsentKit.init(config)`.
 
 ## Withdrawal has limits
 
@@ -136,10 +176,27 @@ Until the reload, those scripts can keep working and can set cookies again. List
 Set `googleConsentMode: true` and map purposes to signals:
 
 ```js
-{ id: 'ads', name: 'Advertising', google: ['ad_storage', 'ad_user_data', 'ad_personalization'], ... }
+window.consentKitConfig = {
+  googleConsentMode: true,
+  purposes: [
+    { id: 'ads', name: 'Advertising', description: 'Measures our ads.', data: ['Ad clicks'],
+      google: ['ad_storage', 'ad_user_data', 'ad_personalization'] }
+  ]
+};
 ```
 
-The kit sends `denied` for all of them first, then an update after a choice. Its script must come before any Google tag. If Google tags are not blocked, they still load and can send requests without cookies before consent. Mark them with `data-consent` as well if you do not want that.
+`google` accepts these six signals. Any other name is ignored.
+
+| Signal | Controls |
+| --- | --- |
+| `analytics_storage` | Storage for analytics, such as visit length |
+| `ad_storage` | Storage for advertising |
+| `ad_user_data` | Sending user data to Google for advertising |
+| `ad_personalization` | Personalised advertising |
+| `functionality_storage` | Storage for site features, such as language |
+| `personalization_storage` | Storage for personalisation, such as recommendations |
+
+The kit sends `denied` for all six first, then an update after a choice. It always sends `security_storage` as `granted`. Its script must come before any Google tag. If Google tags are not blocked, they still load and can send requests without cookies before consent. Mark them with `data-consent` as well if you do not want that.
 
 ## Adding a language
 

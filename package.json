@@ -1,6 +1,6 @@
 {
   "name": "consent-kit-dpdp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Self-hosted consent banner for websites, written with India's DPDP Act in mind. No dependencies, no external requests.",
   "license": "MIT",

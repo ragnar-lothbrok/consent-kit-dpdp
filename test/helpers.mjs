@@ -51,7 +51,7 @@ export async function site(content = html(), options = {}) {
     requests.push(url.origin === ORIGIN ? url.pathname : url.href);
     if (url.pathname === '/kit.js') return route.fulfill({ contentType: 'text/javascript', body: kit });
     if (url.pathname.endsWith('.js')) return route.fulfill({ contentType: 'text/javascript', body: `window.log.push('${url.pathname}')` });
-    if (url.pathname === '/embed.html') return route.fulfill({ contentType: 'text/html', body: '<p>embed</p>' });
+    if (url.pathname.startsWith('/embed')) return route.fulfill({ contentType: 'text/html', body: '<p>embed</p>' });
     return route.fulfill({ contentType: 'text/html', body: files['/'], headers: options.headers || {} });
   });
   const open = async () => {
