@@ -2,9 +2,13 @@
 
 A consent banner you host yourself, written with India's Digital Personal Data Protection (DPDP) Act in mind. It also has a GDPR-style mode.
 
+It is for owners and developers of websites who want to ask visitors for consent before analytics, advertising or embedded media load, and who would rather host one small file than sign up for a consent service.
+
 It is one script and a config object. It has no dependencies, needs no server and makes no requests of its own. The minified file is 22 KB, or 9 KB gzipped.
 
-**[Set up your banner](https://ragnar-lothbrok.github.io/consent-kit-dpdp/)** · **[Try the demo](https://ragnar-lothbrok.github.io/consent-kit-dpdp/demo.html)**
+**[Set up your banner](https://ragnar-lothbrok.github.io/consent-kit-dpdp/)** · **[Try the demo](https://ragnar-lothbrok.github.io/consent-kit-dpdp/demo.html)** · **[Read the docs](https://ragnar-lothbrok.github.io/consent-kit-dpdp/docs/)**
+
+Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Quick start](#quick-start) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
 
 > **This is not legal advice.** Adding this script does not make a site meet the DPDP Act or the GDPR. It handles one part, asking for consent in the browser and acting on the answer. Read [what it does not cover](#what-it-does-not-cover) and ask a lawyer about your own case.
 
@@ -19,6 +23,11 @@ It is one script and a config object. It has no dependencies, needs no server an
 - Has English and Hindi text, and takes other languages from the config. **The Hindi was not written by a native speaker and needs a review before you rely on it.**
 - Can be used with a keyboard, and respects reduced motion. It has labels, roles and announcements for screen readers, but has not yet been tested with a real one.
 - Can send Google Consent Mode v2 signals, if you turn that on.
+
+## Requirements
+
+- **To use it:** a website where you can edit the HTML. Nothing to install and no account. Visitors need a current browser with JavaScript on.
+- **To work on it:** Node.js 22 or newer with npm, and Google Chrome for the tests. See [Development](#development).
 
 ## Quick start
 
@@ -220,19 +229,72 @@ Translate your purposes too. The DPDP Act asks for the option to read the notice
 
 [How each feature relates to the DPDP Act and Rules](docs/DPDP-MAPPING.md), with official sources and dates.
 
+## What is real and what is a stand-in
+
+- **The blocking, the record, withdrawal and re-prompting are real** and are covered by tests that run in Chrome.
+- **The demo's two tracking scripts are pretend.** They write a line on the page and set one cookie. No analytics or advertising service is involved.
+- **The tests use made-up sites** such as `www.shop.test` and answer every request themselves. Nothing leaves the machine.
+- **Google Consent Mode was tested by reading what the kit puts on `dataLayer`.** It has not been tried against live Google tags.
+- **The addresses in the examples** (`example.com`, `/data-rights` and so on) are placeholders. Replace them with your own.
+
 ## Browser support
 
-Current versions of Chrome, Edge, Firefox and Safari should work. The automated tests run in Chrome only. If JavaScript is off, no banner shows and marked scripts stay blocked.
+Current versions of Chrome, Edge, Firefox and Safari should work. The automated tests run in Chrome only, and Firefox and Safari have not been tried by hand. If JavaScript is off, no banner shows and marked scripts stay blocked.
 
 ## Development
 
+You need Node.js 22 or newer and Google Chrome.
+
 ```sh
 npm install
-npm run build   # writes dist/
-npm test        # needs Chrome installed, or set CHROME_PATH
+npm run build
+npm test
 ```
 
-The tests open real pages in Chrome and check which scripts ran and which requests were made.
+- `npm run build` writes `dist/consent-kit.js` and `dist/consent-kit.min.js` and prints their sizes.
+- `npm test` runs every suite. The tests open real pages in Chrome and check which scripts ran and which requests were made. They take under a minute on a quiet machine.
+- `npm run check` fails if `dist/` does not match `src/`. CI runs it, so build before you commit.
+
+To run one suite, or to use a Chrome that is not in the usual place:
+
+```sh
+node --test test/consent.test.mjs
+CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm test
+```
+
+| Suite | Tests | What it covers |
+| --- | --- | --- |
+| `test/consent.test.mjs` | 28 | Blocking, accepting, rejecting, withdrawing, the record, languages, keyboard use, a strict content security policy |
+| `test/reprompt.test.mjs` | 49 | Which config changes ask visitors again, in both `repromptOn` modes |
+| `test/readme.test.mjs` | 5 | The code examples in this README, run as written |
+| `test/pages.test.mjs` | 3 | The configurator and demo pages |
+| `test/docs.test.mjs` | 6 | The docs pages, and that the reference lists everything the code offers |
+
+To look at the configurator, demo and docs pages on your own machine, serve the folder and open `http://127.0.0.1:8793/`:
+
+```sh
+python3 -m http.server 8793 --bind 127.0.0.1
+```
+
+## Project layout
+
+| Path | What is in it |
+| --- | --- |
+| `src/consent-kit.js` | The whole script: storage, blocking, the banner and the API |
+| `src/styles.js` | The banner's CSS |
+| `locales/` | Built-in text, one JSON file per language |
+| `dist/` | The built files. They are committed so sites can copy them straight from the repository |
+| `index.html`, `site/` | The configurator and its preview frame |
+| `demo.html` | The demo page |
+| `docs/` | Overview and reference pages, and the [DPDP mapping](docs/DPDP-MAPPING.md) |
+| `test/` | The test suites and their helper |
+| `build.mjs` | The build script |
+
+The pages in `docs/` are plain HTML with no scripts: an [overview](docs/index.html) and a [reference](docs/reference.html) for every attribute, option, method, event and stored field. They are served with the configurator at the "Read the docs" link above.
+
+## Contributing
+
+Fixes, translations and reviews of the Hindi text are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 

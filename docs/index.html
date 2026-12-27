@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../site/site.css">
+<link rel="stylesheet" href="docs.css">
+<title>consent-kit-dpdp: overview</title>
+<meta name="description" content="What consent-kit-dpdp is, who it is for, what it does and how the parts fit together.">
+</head>
+<body>
+<header>
+  <h1>consent-kit-dpdp</h1>
+  <p class="lead">A consent banner that a website hosts itself. It asks visitors which uses of their personal data they allow, and keeps tracking scripts switched off until they say yes. It was written with India's Digital Personal Data Protection (DPDP) Act in mind and also has a GDPR-style mode.</p>
+  <nav aria-label="Documentation"><a href="./">Overview</a><a href="reference.html">Reference</a><a href="../">Configurator</a><a href="../demo.html">Demo</a><a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp">Source</a></nav>
+  <p class="legal"><strong>Not legal advice.</strong> A banner does not make a site meet the DPDP Act or the GDPR by itself. See <a href="#limits">what it does not cover</a>.</p>
+</header>
+<main>
+<section>
+  <h2>Who it is for</h2>
+  <ul>
+    <li>Owners and developers of websites with visitors in India who want to ask for consent before analytics, advertising or embedded media load.</li>
+    <li>Teams that would rather host one small file than sign up for a consent service.</li>
+    <li>Sites that need the notice in English and Hindi now, and other Indian languages later.</li>
+  </ul>
+  <p>It suits ordinary websites that add scripts in their HTML. It is not a full consent platform: it keeps nothing on a server and does not scan your site.</p>
+</section>
+<section>
+  <h2>What it does</h2>
+  <div class="cards">
+    <div><strong>Blocks until consent</strong>Marked scripts, iframes and images do not load before the visitor allows their purpose. Everything optional starts off.</div>
+    <div><strong>A choice per purpose</strong>Each purpose has its own tick box and lists the personal data it uses, who gets it and how long it is kept.</div>
+    <div><strong>Equal buttons</strong>Accept all and Reject all have the same size, colour and position.</div>
+    <div><strong>Easy withdrawal</strong>A permanent "Privacy choices" button reopens the settings. Withdrawing takes two clicks.</div>
+    <div><strong>A consent record</strong>The choice, time, language and notice version are saved in the browser and can be downloaded as JSON.</div>
+    <div><strong>Asks again when it should</strong>When purposes change, the old consent no longer counts and the banner returns.</div>
+    <div><strong>English and Hindi</strong>Both are built in, and other languages can be added in the config. The Hindi still needs a review by a native speaker.</div>
+    <div><strong>Built for access</strong>Keyboard use, focus handling, labels for screen readers and reduced motion. Not yet tested with a real screen reader.</div>
+    <div><strong>Small and self-contained</strong>One file of about 22 KB (9 KB gzipped). No dependencies, no server, no requests of its own.</div>
+  </div>
+</section>
+<section>
+  <h2>How the parts fit</h2>
+  <ol class="flow">
+    <li>You describe your purposes in a config object, by hand or with the <a href="../">configurator</a>.</li>
+    <li>You mark each script that needs consent with <code>type="text/plain"</code> and a purpose. The browser then ignores it.</li>
+    <li>The kit shows the notice. Nothing marked runs until the visitor chooses.</li>
+    <li>The kit saves the choice in the browser and starts only the scripts whose purpose is allowed.</li>
+    <li>The visitor can reopen the settings at any time and withdraw.</li>
+  </ol>
+  <h3>What is in the project</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>What it is</th></tr>
+    <tr><td><code>dist/consent-kit.min.js</code></td><td>The file you copy to your site.</td></tr>
+    <tr><td><a href="../">Configurator</a></td><td>A page where you edit purposes, text and colours, watch a live preview and copy the code. What you type stays in your browser.</td></tr>
+    <tr><td><a href="../demo.html">Demo</a></td><td>A page with two pretend tracking scripts, so you can watch blocking and withdrawal work.</td></tr>
+    <tr><td><a href="reference.html">Reference</a></td><td>Every attribute, option, method, event and the format of the saved record.</td></tr>
+    <tr><td><a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp/blob/main/docs/DPDP-MAPPING.md">DPDP mapping</a></td><td>Which part of the Act and Rules each feature is meant to help with, with links to the official texts and their start dates.</td></tr>
+  </table></div>
+</section>
+<section>
+  <h2>A first look at the code</h2>
+  <p>In the page head, before any other script:</p>
+<pre><code>&lt;script&gt;
+window.consentKitConfig = {
+  links: { rights: '/data-rights', complaint: '/complaints' },
+  purposes: [
+    { id: 'necessary', required: true, name: 'Running this site',
+      description: 'Keeps you signed in.', data: ['Session ID'] },
+    { id: 'analytics', name: 'Visit statistics',
+      description: 'Shows us which pages are used.', data: ['Pages viewed'] }
+  ]
+};
+&lt;/script&gt;
+&lt;script src="/consent-kit.min.js"&gt;&lt;/script&gt;</code></pre>
+  <p>And for each script that needs consent:</p>
+<pre><code>&lt;script type="text/plain" data-consent="analytics" data-src="https://example.com/tag.js"&gt;&lt;/script&gt;</code></pre>
+  <p>A real notice also needs a <code>contact</code> who answers questions about personal data. The <a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp#quick-start">README quick start</a> has a complete example, and the <a href="reference.html">reference</a> lists every option.</p>
+</section>
+<section id="limits">
+  <h2>What it does not cover</h2>
+  <ul>
+    <li><strong>Children, and people with disabilities who have a lawful guardian.</strong> There is no age check and no verifiable parental or guardian consent.</li>
+    <li><strong>Server-side records.</strong> The record sits in the visitor's browser, where they can change or delete it. If you need proof of consent, send it to your own server.</li>
+    <li><strong>Consent Managers.</strong> It is not one and does not connect to one.</li>
+    <li><strong>Rights requests and grievances.</strong> It links to your pages. You run the process behind them.</li>
+    <li><strong>Scripts that have already run.</strong> A browser cannot stop them. After a withdrawal the kit clears the cookies you listed and offers a reload.</li>
+    <li><strong>Finding trackers.</strong> It blocks only what you mark.</li>
+    <li><strong>The rest of the law</strong>, such as security, breach notices, retention and transfers abroad.</li>
+  </ul>
+  <p>The notice and consent sections of the DPDP Act are due to start in May 2027. The <a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp/blob/main/docs/DPDP-MAPPING.md">mapping page</a> has the dates and sources.</p>
+</section>
+</main>
+<footer>MIT licence. These pages make no outside requests, set no cookies and have no analytics.</footer>
+</body>
+</html>

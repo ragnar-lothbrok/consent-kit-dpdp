@@ -1,5 +1,10 @@
 # Changelog
 
+## Not yet released
+
+- Added docs pages (an overview and a reference), a contribution guide, and a test that keeps the reference in step with the code.
+- The README now covers requirements, development, project layout and what is a stand-in.
+
 ## 0.1.1 (26 December 2026)
 
 - **Visitors are now asked again when the Google signals of a purpose change**, or when `googleConsentMode` is switched on or off with signals mapped. Before this, a site could start sending another signal under an older consent.

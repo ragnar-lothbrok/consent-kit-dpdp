@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../site/site.css">
+<link rel="stylesheet" href="docs.css">
+<title>consent-kit-dpdp: reference</title>
+<meta name="description" content="Every HTML attribute, config option, method, event and stored field of consent-kit-dpdp.">
+</head>
+<body>
+<header>
+  <h1>Reference</h1>
+  <p class="lead">Everything the script reads and everything it gives back. The kit runs in the browser only, so there is no web API. Its interface is HTML attributes, a config object, a small JavaScript object and one stored record.</p>
+  <nav aria-label="Documentation"><a href="./">Overview</a><a href="reference.html">Reference</a><a href="../">Configurator</a><a href="../demo.html">Demo</a><a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp">Source</a></nav>
+</header>
+<main>
+<section>
+  <h2>On this page</h2>
+  <ul class="toc">
+    <li><a href="#loading">Loading the script</a></li>
+    <li><a href="#attributes">HTML attributes</a></li>
+    <li><a href="#options">Config options</a></li>
+    <li><a href="#purposes">Purpose fields</a></li>
+    <li><a href="#methods">Methods</a></li>
+    <li><a href="#events">Events</a></li>
+    <li><a href="#record">The saved record</a></li>
+    <li><a href="#export">The exported file</a></li>
+    <li><a href="#google">Google Consent Mode signals</a></li>
+    <li><a href="#languages">Language files</a></li>
+  </ul>
+</section>
+
+<section id="loading">
+  <h2>Loading the script</h2>
+  <p>Set <code>window.consentKitConfig</code> and then load the file. Both go in the page head, before any other script. The kit starts by itself.</p>
+<pre><code>&lt;script&gt;window.consentKitConfig = { purposes: [ ... ] };&lt;/script&gt;
+&lt;script src="/consent-kit.min.js"&gt;&lt;/script&gt;</code></pre>
+  <p>To start it yourself, leave out <code>consentKitConfig</code> and call <code>ConsentKit.init(config)</code>. If the file is loaded twice, the first copy stays in use.</p>
+</section>
+
+<section id="attributes">
+  <h2>HTML attributes</h2>
+  <div class="scroll"><table>
+    <tr><th>Attribute</th><th>Goes on</th><th>Meaning</th></tr>
+    <tr><td><code>type="text/plain"</code></td><td>script</td><td>Stops the browser from running the script. The kit runs it once its purpose is allowed.</td></tr>
+    <tr><td><code>data-consent</code></td><td>script, iframe, img</td><td>The purpose id. With several ids, separated by spaces or commas, all must be allowed. An unknown id stays blocked and logs a warning.</td></tr>
+    <tr><td><code>data-src</code></td><td>script, iframe, img</td><td>The address to load after consent. Plain <code>src</code> also works on blocked scripts, but an iframe or image with <code>src</code> loads at once.</td></tr>
+    <tr><td><code>data-type</code></td><td>script</td><td>The type to use when the script runs, for example <code>module</code>.</td></tr>
+    <tr><td><code>async</code></td><td>script</td><td>Do not wait for this file before running the next blocked script.</td></tr>
+    <tr><td><code>data-consent-open</code></td><td>any link or button</td><td>Opens the settings when clicked.</td></tr>
+  </table></div>
+  <p>Blocked scripts run one at a time in page order. Elements added to the page later are picked up too. After a script has run, the kit marks it with <code>data-consent-ran</code>. Scripts that call <code>document.write</code> will not work.</p>
+</section>
+
+<section id="options">
+  <h2>Config options</h2>
+  <div class="scroll"><table>
+    <tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+    <tr><td><code>purposes</code></td><td><code>[]</code></td><td>The list of purposes. See <a href="#purposes">purpose fields</a>.</td></tr>
+    <tr><td><code>mode</code></td><td><code>'dpdp'</code></td><td><code>'gdpr'</code> changes the introduction and the complaint text, and starts with the short first screen.</td></tr>
+    <tr><td><code>noticeVersion</code></td><td><code>'1'</code></td><td>Change it to ask every visitor again.</td></tr>
+    <tr><td><code>repromptOn</code></td><td><code>'purposes'</code></td><td>With <code>'purposes'</code>, any change to the wording of a purpose asks again. With <code>'version'</code>, wording changes do not. In both, a new <code>noticeVersion</code>, <code>mode</code>, list of purposes or set of Google signals asks again.</td></tr>
+    <tr><td><code>expiresDays</code></td><td><code>365</code></td><td>Ask again after this many days. <code>0</code> means never.</td></tr>
+    <tr><td><code>storageKey</code></td><td><code>'consent-kit'</code></td><td>The local storage key that holds the record.</td></tr>
+    <tr><td><code>language</code></td><td><code>'auto'</code></td><td><code>'auto'</code> follows the page's <code>lang</code>. Otherwise a code such as <code>'hi'</code>. A returning visitor keeps the language they chose.</td></tr>
+    <tr><td><code>languages</code></td><td><code>{}</code></td><td>Text for more languages, by code. See <a href="#languages">language files</a>.</td></tr>
+    <tr><td><code>showLanguages</code></td><td>all</td><td>The codes to offer in the language picker.</td></tr>
+    <tr><td><code>text</code></td><td><code>{}</code></td><td>Replaces built-in text. Use the keys of the language file. A value can be a string or an object with one entry per language.</td></tr>
+    <tr><td><code>layout</code></td><td>by mode</td><td><code>'full'</code> lists all purposes on the first screen. <code>'compact'</code> puts them one click away.</td></tr>
+    <tr><td><code>position</code></td><td><code>'bottom'</code></td><td>Or <code>'bottom-left'</code>, <code>'bottom-right'</code>, <code>'center'</code>. The centred one blocks the page until a choice is made.</td></tr>
+    <tr><td><code>theme</code></td><td>see right</td><td><code>accent</code> <code>'#1d4ed8'</code>, <code>background</code> <code>'#ffffff'</code>, <code>text</code> <code>'#1a1a1a'</code>, <code>radius</code> <code>12</code> in pixels, and <code>accentText</code>, which defaults to black or white, whichever reads better.</td></tr>
+    <tr><td><code>reopenButton</code></td><td><code>true</code></td><td>Shows the floating "Privacy choices" button. If you turn it off, add your own <code>data-consent-open</code> link.</td></tr>
+    <tr><td><code>reopenPosition</code></td><td><code>'left'</code></td><td>Or <code>'right'</code>.</td></tr>
+    <tr><td><code>reload</code></td><td><code>'ask'</code></td><td>What happens after a withdrawal when scripts have already run: offer a reload, reload at once with <code>'auto'</code>, or do nothing more with <code>'never'</code>.</td></tr>
+    <tr><td><code>contact</code></td><td><code>{}</code></td><td><code>name</code> and <code>email</code> of the person who answers questions about personal data.</td></tr>
+    <tr><td><code>links</code></td><td><code>{}</code></td><td>Addresses of your <code>rights</code>, <code>complaint</code> and <code>privacy</code> pages.</td></tr>
+    <tr><td><code>googleConsentMode</code></td><td><code>false</code></td><td>Sends <a href="#google">Google Consent Mode v2 signals</a>.</td></tr>
+  </table></div>
+</section>
+
+<section id="purposes">
+  <h2>Purpose fields</h2>
+  <p>Text fields take a string, or an object with one entry per language such as <code>{ en: '...', hi: '...' }</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>Field</th><th>Needed</th><th>Meaning</th></tr>
+    <tr><td><code>id</code></td><td>yes</td><td>Letters, numbers, <code>-</code> and <code>_</code>. Used in <code>data-consent</code>.</td></tr>
+    <tr><td><code>name</code></td><td>yes</td><td>Short name shown next to the tick box.</td></tr>
+    <tr><td><code>description</code></td><td>yes</td><td>What the data is used for.</td></tr>
+    <tr><td><code>data</code></td><td>yes</td><td>The personal data used. A list, or a list per language.</td></tr>
+    <tr><td><code>required</code></td><td>no</td><td><code>true</code> for purposes the site cannot work without. The visitor cannot turn these off, so they need a legal ground other than consent.</td></tr>
+    <tr><td><code>recipients</code></td><td>no</td><td>Who the data is shared with.</td></tr>
+    <tr><td><code>retention</code></td><td>no</td><td>How long the data is kept.</td></tr>
+    <tr><td><code>cookies</code></td><td>no</td><td>Names of first-party cookies to delete while the purpose is off. End a name with <code>*</code> to match a prefix.</td></tr>
+    <tr><td><code>storage</code></td><td>no</td><td>Names of local and session storage keys to delete while the purpose is off. <code>*</code> works the same way.</td></tr>
+    <tr><td><code>google</code></td><td>no</td><td>The <a href="#google">Google signals</a> this purpose grants.</td></tr>
+  </table></div>
+</section>
+
+<section id="methods">
+  <h2>Methods</h2>
+  <p>All are on the global <code>ConsentKit</code> object.</p>
+  <div class="scroll"><table>
+    <tr><th>Member</th><th>Returns</th><th>What it does</th></tr>
+    <tr><td><code>version</code></td><td>string</td><td>The version of the file, for example <code>'0.1.1'</code>.</td></tr>
+    <tr><td><code>init(config)</code></td><td>nothing</td><td>Starts the kit, or starts it again with a new config.</td></tr>
+    <tr><td><code>destroy()</code></td><td>nothing</td><td>Removes the banner and button and stops watching the page. The record stays. Blocked scripts stay blocked.</td></tr>
+    <tr><td><code>open()</code></td><td>nothing</td><td>Shows the settings.</td></tr>
+    <tr><td><code>hasConsent(id)</code></td><td>true or false</td><td>Whether a purpose is allowed now. Required purposes are always <code>true</code>. Unknown ids are <code>false</code>.</td></tr>
+    <tr><td><code>acceptAll()</code></td><td>nothing</td><td>Allows every purpose. Call it only from the visitor's own action.</td></tr>
+    <tr><td><code>rejectAll()</code></td><td>nothing</td><td>Turns every optional purpose off.</td></tr>
+    <tr><td><code>withdraw(ids)</code></td><td>nothing</td><td>Turns off the given ids, or every optional purpose when called with nothing.</td></tr>
+    <tr><td><code>getRecord()</code></td><td>object or null</td><td>A copy of <a href="#record">the saved record</a>.</td></tr>
+    <tr><td><code>exportData()</code></td><td>object</td><td>The record together with the notice text. See <a href="#export">the exported file</a>.</td></tr>
+    <tr><td><code>downloadRecord()</code></td><td>nothing</td><td>Downloads the export as <code>consent-record.json</code>.</td></tr>
+    <tr><td><code>setLanguage(code)</code></td><td>nothing</td><td>Switches the language of the banner.</td></tr>
+    <tr><td><code>check(config)</code></td><td>list of strings</td><td>Sentences that say what a notice is still missing. Empty when nothing is.</td></tr>
+    <tr><td><code>on(name, fn)</code></td><td>function</td><td>Listens for an <a href="#events">event</a>. Call the returned function to stop listening.</td></tr>
+  </table></div>
+</section>
+
+<section id="events">
+  <h2>Events</h2>
+  <div class="scroll"><table>
+    <tr><th>Event</th><th>When</th><th>What the listener gets</th></tr>
+    <tr><td><code>prompt</code></td><td>The banner is shown on page load because there is no valid record.</td><td>nothing</td></tr>
+    <tr><td><code>ready</code></td><td>The kit has started.</td><td><code>{ purposes, record }</code></td></tr>
+    <tr><td><code>open</code></td><td>The settings are opened.</td><td>nothing</td></tr>
+    <tr><td><code>change</code></td><td>A choice is saved, here or in another tab.</td><td><code>{ purposes, withdrawn, record }</code></td></tr>
+    <tr><td><code>withdraw</code></td><td>Straight after <code>change</code>, if a purpose was turned off.</td><td><code>{ purposes, withdrawn, record }</code></td></tr>
+  </table></div>
+  <p><code>purposes</code> maps each id to <code>true</code> or <code>false</code>. <code>withdrawn</code> lists the ids just turned off. The same events are sent to <code>document</code> with the prefix <code>consentkit:</code>, for example <code>consentkit:change</code>, with the object in <code>event.detail</code>.</p>
+<pre><code>ConsentKit.on('withdraw', ({ withdrawn }) =&gt; {
+  // tell your own server and your vendors
+});</code></pre>
+</section>
+
+<section id="record">
+  <h2>The saved record</h2>
+  <p>Kept in local storage under <code>storageKey</code>, as JSON. The values below are made up.</p>
+<pre><code>{
+  "schema": 1,
+  "id": "9f2c4e1ab07d4c5e8a31d2f6b7c8e901",
+  "timestamp": "2027-01-15T09:30:00.000Z",
+  "action": "custom",
+  "purposes": { "necessary": true, "analytics": true, "ads": false },
+  "withdrawn": [],
+  "mode": "dpdp",
+  "noticeVersion": "1",
+  "fingerprint": "5d0c1a7e",
+  "language": "hi",
+  "kit": "0.1.1",
+  "history": []
+}</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Field</th><th>Meaning</th></tr>
+    <tr><td><code>schema</code></td><td>Version of this format. Now <code>1</code>.</td></tr>
+    <tr><td><code>id</code></td><td>A random id for this choice. It does not identify the visitor across sites.</td></tr>
+    <tr><td><code>timestamp</code></td><td>When the choice was made, in UTC.</td></tr>
+    <tr><td><code>action</code></td><td><code>accept_all</code>, <code>reject_all</code>, <code>custom</code> or <code>withdraw</code>.</td></tr>
+    <tr><td><code>purposes</code></td><td>Each purpose id with <code>true</code> or <code>false</code>.</td></tr>
+    <tr><td><code>withdrawn</code></td><td>Ids that this choice turned off.</td></tr>
+    <tr><td><code>mode</code>, <code>noticeVersion</code></td><td>Copied from the config at the time.</td></tr>
+    <tr><td><code>fingerprint</code></td><td>A short code worked out from the notice. When the notice changes, the code changes and the record stops counting. It is not a signature.</td></tr>
+    <tr><td><code>language</code></td><td>The language the notice was shown in.</td></tr>
+    <tr><td><code>kit</code></td><td>The version of the script that saved it.</td></tr>
+    <tr><td><code>history</code></td><td>Up to 20 earlier records, oldest first, without their own history.</td></tr>
+  </table></div>
+  <p>The visitor can edit or delete this record, so it is not proof for the site owner.</p>
+</section>
+
+<section id="export">
+  <h2>The exported file</h2>
+  <p><code>exportData()</code> and the download button give the record together with the notice it refers to.</p>
+  <div class="scroll"><table>
+    <tr><th>Field</th><th>Meaning</th></tr>
+    <tr><td><code>exportedAt</code></td><td>When the file was made.</td></tr>
+    <tr><td><code>site</code></td><td>The origin of the site.</td></tr>
+    <tr><td><code>record</code></td><td>The saved record, as above, or <code>null</code>.</td></tr>
+    <tr><td><code>notice</code></td><td><code>mode</code>, <code>noticeVersion</code>, <code>fingerprint</code>, <code>language</code>, the <code>intro</code> text, and for each purpose its <code>id</code>, <code>required</code>, <code>name</code>, <code>description</code>, <code>data</code>, <code>recipients</code> and <code>retention</code> in the current language.</td></tr>
+  </table></div>
+</section>
+
+<section id="google">
+  <h2>Google Consent Mode signals</h2>
+  <p>Used only when <code>googleConsentMode</code> is <code>true</code>. The kit first sends every signal as <code>denied</code>, then an update after a choice. Other names in a purpose's <code>google</code> list are ignored.</p>
+  <div class="scroll"><table>
+    <tr><th>Signal</th><th>Controls</th></tr>
+    <tr><td><code>analytics_storage</code></td><td>Storage for analytics.</td></tr>
+    <tr><td><code>ad_storage</code></td><td>Storage for advertising.</td></tr>
+    <tr><td><code>ad_user_data</code></td><td>Sending user data to Google for advertising.</td></tr>
+    <tr><td><code>ad_personalization</code></td><td>Personalised advertising.</td></tr>
+    <tr><td><code>functionality_storage</code></td><td>Storage for site features, such as language.</td></tr>
+    <tr><td><code>personalization_storage</code></td><td>Storage for personalisation.</td></tr>
+    <tr><td><code>security_storage</code></td><td>Always sent as <code>granted</code>. Cannot be mapped.</td></tr>
+  </table></div>
+  <p>This mapping was tested by reading what the kit puts on <code>dataLayer</code>. It was not tested against live Google tags.</p>
+</section>
+
+<section id="languages">
+  <h2>Language files</h2>
+  <p>A language is a flat object. <code>name</code> is shown in the picker and <code>dir</code> is <code>ltr</code> or <code>rtl</code>. Keys you leave out fall back to English. In <code>withdrawInfo</code>, <code>{reopen}</code> is replaced by the text of the reopen button.</p>
+  <div class="scroll"><table>
+    <tr><th>Keys</th><th>Used for</th></tr>
+    <tr><td><code>code</code>, <code>name</code>, <code>dir</code>, <code>reviewed</code></td><td>About the language. <code>reviewed</code> says whether a native speaker has checked it.</td></tr>
+    <tr><td><code>title</code>, <code>intro</code>, <code>introGdpr</code>, <code>withdrawInfo</code>, <code>announce</code></td><td>The notice text, and the line read out by screen readers when the banner appears.</td></tr>
+    <tr><td><code>acceptAll</code>, <code>rejectAll</code>, <code>withdrawAll</code>, <code>save</code>, <code>choose</code>, <code>close</code>, <code>download</code>, <code>reopen</code></td><td>Buttons.</td></tr>
+    <tr><td><code>language</code>, <code>purposes</code>, <code>alwaysOn</code>, <code>data</code>, <code>recipients</code>, <code>retention</code></td><td>Labels.</td></tr>
+    <tr><td><code>rights</code>, <code>complaint</code>, <code>complaintGdpr</code>, <code>contact</code>, <code>privacy</code></td><td>Link text.</td></tr>
+    <tr><td><code>reloadTitle</code>, <code>reloadText</code>, <code>reloadNow</code>, <code>reloadLater</code></td><td>The reload question after a withdrawal.</td></tr>
+  </table></div>
+  <p>English and Hindi are built in. The Hindi has <code>reviewed: false</code>.</p>
+</section>
+</main>
+<footer>MIT licence. These pages make no outside requests, set no cookies and have no analytics.</footer>
+</body>
+</html>
