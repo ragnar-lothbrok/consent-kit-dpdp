@@ -4,17 +4,18 @@ A consent banner you host yourself, written with India's Digital Personal Data P
 
 It is for owners and developers of websites who want to ask visitors for consent before analytics, advertising or embedded media load, and who would rather host one small file than sign up for a consent service.
 
-It is one script and a config object. It has no dependencies, needs no server and makes no requests of its own. The minified file is 22 KB, or 9 KB gzipped.
+It is one script and a config object. It has no dependencies, needs no server and makes no requests of its own. The minified file is 24 KB, or 10 KB gzipped.
 
 **[Set up your banner](https://ragnar-lothbrok.github.io/consent-kit-dpdp/)** · **[Try the demo](https://ragnar-lothbrok.github.io/consent-kit-dpdp/demo.html)** · **[Read the docs](https://ragnar-lothbrok.github.io/consent-kit-dpdp/docs/)**
 
-Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Run it locally](#run-it-locally) · [Quick start](#quick-start) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
+Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Run it locally](#run-it-locally) · [Quick start](#quick-start) · [Placeholders for blocked embeds](#placeholders-for-blocked-embeds) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
 
 > **This is not legal advice.** Adding this script does not make a site meet the DPDP Act or the GDPR. It handles one part, asking for consent in the browser and acting on the answer. Read [what it does not cover](#what-it-does-not-cover) and ask a lawyer about your own case.
 
 ## What it does
 
 - Blocks scripts and embeds until the visitor allows their purpose. Everything optional starts off.
+- Can show a box with an "Allow and show" button where a blocked video or map would be, if you turn that on.
 - Shows each purpose with its own tick box and the personal data it uses.
 - Gives Accept all and Reject all the same size, colour and position.
 - Keeps a "Privacy choices" button on the page, so withdrawing takes two clicks.
@@ -118,6 +119,22 @@ window.consentKitConfig = {
 
 **The kit can only block what you mark.** A script left as it was will run as before. So will a script added by a tag manager, unless you block the tag manager itself.
 
+## Placeholders for blocked embeds
+
+A blocked iframe is normally an empty space until its purpose is allowed. With `placeholders: true` in the config, the kit hides the iframe and shows a box in its place:
+
+```html
+<iframe data-consent="video" data-src="https://example.com/embed" title="Product video" width="560" height="315"></iframe>
+```
+
+The box shows the iframe's `title`, says which purposes the content is waiting for, and has one button, "Allow and show". Pressing it:
+
+- allows the purposes named on that iframe **for the whole site**, not only for that one embed, because consent is recorded per purpose. The box names them for that reason,
+- leaves every other purpose as it was,
+- saves a record with the action `embed`, closes the banner if it was still open, and loads the content.
+
+The box comes back if the purpose is withdrawn. It follows the banner's language and colours, and takes its size from the iframe's `width` and `height` attributes. An iframe whose `data-consent` names an unknown purpose gets no box. Only iframes get one; blocked images do not.
+
 ## Marking scripts
 
 | Attribute | Meaning |
@@ -152,6 +169,7 @@ Scripts run one at a time in page order. Tags added to the page later are picked
 | `links` | | `rights`, `complaint` and `privacy` pages. |
 | `text` | | Replace any built-in text, using the keys in [`locales/en.json`](locales/en.json). |
 | `googleConsentMode` | `false` | See below. |
+| `placeholders` | `false` | Shows a box with an "Allow and show" button in place of each blocked iframe. See [Placeholders for blocked embeds](#placeholders-for-blocked-embeds). |
 | `storageKey` | `'consent-kit'` | Local storage key. |
 
 Each purpose takes `id`, `name`, `description` and `data`, plus these optional fields: `required`, `recipients`, `retention`, `cookies`, `storage` and `google`. Text can be a string, or an object with one entry per language.
@@ -171,7 +189,7 @@ A changed notice makes the old consent invalid. Everything optional is blocked a
 | The Google signals in use, by editing `google` or switching `googleConsentMode` | asks | asks |
 | `name`, `description`, `data`, `recipients` or `retention` of a purpose, in any language | asks | does not ask |
 | `cookies` or `storage` of a purpose | does not ask | does not ask |
-| Anything else, such as `text`, `contact`, `links`, `theme` or `languages` | does not ask | does not ask |
+| Anything else, such as `text`, `contact`, `links`, `theme`, `languages` or `placeholders` | does not ask | does not ask |
 
 They are also asked when the record is older than `expiresDays`, or is missing or damaged.
 
@@ -192,7 +210,7 @@ ConsentKit.exportData();              // the record with the notice text
 ConsentKit.downloadRecord();
 ConsentKit.setLanguage('hi');
 ConsentKit.check(config);             // list of missing notice fields
-ConsentKit.version;                   // for example '0.1.1'
+ConsentKit.version;                   // for example '0.2.0'
 ConsentKit.init(config);              // start, or start again with a new config
 ConsentKit.destroy();                 // take the kit off the page
 
@@ -274,10 +292,22 @@ Translate your purposes too. The DPDP Act asks for the option to read the notice
 
 [How each feature relates to the DPDP Act and Rules](docs/DPDP-MAPPING.md), with official sources and dates.
 
+## Decisions made for the owner to confirm
+
+These were chosen on the cautious side and are easy to change.
+
+- **Placeholders are off by default** (`placeholders: false`). Sites that already use the kit see no change until they turn the option on.
+- **"Allow and show" allows the purpose for the whole site**, and the box says which purposes those are. Allowing a single embed only would need a second kind of consent that the record does not have.
+- **Pressing the button while the banner is still open closes the banner** and leaves the other purposes off. The visitor has made a choice, and the "Privacy choices" button stays available.
+- **The record marks these choices with the action `embed`**, so they can be told apart from choices made in the banner.
+- **Only iframes get a placeholder.** Blocked images stay empty.
+- **The version is set to 0.2.0** in `package.json` because the script has a new option. No tag or release was made.
+- **The two new Hindi lines** have the same status as the rest of the Hindi text: not yet reviewed by a native speaker.
+
 ## What is real and what is a stand-in
 
 - **The blocking, the record, withdrawal and re-prompting are real** and are covered by tests that run in Chrome.
-- **The demo's two tracking scripts are pretend.** They write a line on the page and set one cookie. No analytics or advertising service is involved.
+- **The demo's two tracking scripts and its video are pretend.** The scripts write a line on the page and set one cookie. The video is a small page in this repository. No analytics, advertising or video service is involved.
 - **The tests use made-up sites** such as `www.shop.test` and answer every request themselves. Nothing leaves the machine.
 - **Google Consent Mode was tested by reading what the kit puts on `dataLayer`.** It has not been tried against live Google tags.
 - **The addresses in the examples** (`example.com`, `/data-rights` and so on) are placeholders. Replace them with your own.
@@ -304,8 +334,9 @@ CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm t
 | Suite | Tests | What it covers |
 | --- | --- | --- |
 | `test/consent.test.mjs` | 28 | Blocking, accepting, rejecting, withdrawing, the record, languages, keyboard use, a strict content security policy |
+| `test/embeds.test.mjs` | 15 | Placeholders for blocked iframes |
 | `test/reprompt.test.mjs` | 49 | Which config changes ask visitors again, in both `repromptOn` modes |
-| `test/readme.test.mjs` | 5 | The code examples in this README, run as written |
+| `test/readme.test.mjs` | 6 | The code examples in this README, run as written |
 | `test/pages.test.mjs` | 3 | The configurator and demo pages |
 | `test/docs.test.mjs` | 7 | The docs pages, that the reference lists everything the code offers, and that the set-up steps match this README |
 

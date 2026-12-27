@@ -34,6 +34,21 @@ describe('README examples', { concurrency: 4 }, () => {
     await s.context.close();
   });
 
+  it('the placeholder example shows a box, and the button loads the video', async () => {
+    const withOption = head.replace('window.consentKitConfig = {', 'window.consentKitConfig = {\n  placeholders: true,');
+    assert.notEqual(withOption, head);
+    const s = await site(page(withOption, blocks('html')[2]), { viewport: { width: 1000, height: 1700 } });
+    const box = s.page.locator('[data-consent-placeholder]');
+    assert.ok((await box.ariaSnapshot()).includes('group "Product video"'));
+    assert.ok((await box.textContent()) === '', 'the text lives in the shadow root');
+    assert.deepEqual(s.requests.filter((r) => r.startsWith('https://example.com')), []);
+    await box.getByRole('button', { name: 'Allow and show' }).click();
+    await s.page.frameLocator('iframe[title="Product video"]').locator('body').waitFor();
+    assert.equal(await s.page.evaluate(() => ConsentKit.getRecord().action), 'embed');
+    assert.deepEqual(await s.page.evaluate(() => ConsentKit.getRecord().purposes), { necessary: true, analytics: false, video: true });
+    await s.context.close();
+  });
+
   it('the Google example sends exactly the three ad signals', async () => {
     const example = blocks('js').find((b) => b.includes('googleConsentMode'));
     const s = await site(page(`<script>${example}</script><script src="/consent-kit.min.js"></script>`));

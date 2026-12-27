@@ -35,6 +35,7 @@ To see the pages while you work, run `python3 -m http.server 8793 --bind 127.0.0
 | --- | --- |
 | `npm test` | Everything |
 | `node --test test/consent.test.mjs` | The banner itself: blocking, withdrawal, record, languages, keyboard |
+| `node --test test/embeds.test.mjs` | Placeholders for blocked iframes |
 | `node --test test/reprompt.test.mjs` | Which config changes ask visitors again |
 | `node --test test/readme.test.mjs` | The README's code examples, run as written |
 | `node --test test/pages.test.mjs` | The configurator and demo pages |

@@ -121,8 +121,8 @@ describe('reference matches the code', () => {
     const code = await source;
     const events = [...new Set([...code.matchAll(/emit\('(\w+)'/g)].map((m) => m[1]))].sort();
     assert.deepEqual([...section('events').matchAll(/<tr><td><code>(\w+)/g)].map((m) => m[1]).sort(), events);
-    const actions = [...new Set([...code.matchAll(/'(accept_all|reject_all|custom|withdraw)'\)/g)].map((m) => m[1]))];
-    assert.equal(actions.length, 4);
+    const actions = [...new Set([...code.matchAll(/'(accept_all|reject_all|custom|withdraw|embed)'\)/g)].map((m) => m[1]))];
+    assert.equal(actions.length, 5);
     for (const a of actions) assert.ok(recordCodes.has(a), `action ${a}`);
     const signals = JSON.parse(code.match(/const GCM_KEYS = (\[.*?\]);/)[1].replace(/'/g, '"'));
     assert.deepEqual([...section('google').matchAll(/<tr><td><code>(\w+)/g)].map((m) => m[1]).sort(), [...signals, 'security_storage'].sort());

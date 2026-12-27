@@ -1,6 +1,11 @@
 # Changelog
 
-## Not yet released
+## 0.2.0 (not yet released)
+
+- **New: placeholders for blocked embeds.** With `placeholders: true`, a blocked iframe is replaced by a box that names the purposes it is waiting for and has an "Allow and show" button. It is off by default, so nothing changes for sites that do not turn it on. Saved records stay valid.
+- Records can now have the action `embed`, for a choice made through a placeholder.
+- Two new text keys, `embedText` and `embedAllow`. The Hindi for them has not been reviewed by a native speaker.
+- The minified file grew from 21.8 KB to 24 KB.
 
 - Added docs pages (an overview and a reference), a contribution guide, and a test that keeps the reference in step with the code.
 - The README now covers requirements, development, project layout and what is a stand-in.

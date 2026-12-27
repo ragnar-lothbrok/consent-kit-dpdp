@@ -1,4 +1,4 @@
-/*! consent-kit-dpdp v0.1.1 | MIT | https://github.com/ragnar-lothbrok/consent-kit-dpdp */
+/*! consent-kit-dpdp v0.2.0 | MIT | https://github.com/ragnar-lothbrok/consent-kit-dpdp */
 (() => {
   // locales/en.json
   var en_default = {
@@ -33,7 +33,9 @@
     reloadTitle: "Your choice is saved",
     reloadText: "Some scripts were already running on this page. Reload the page to stop them.",
     reloadNow: "Reload page",
-    reloadLater: "Not now"
+    reloadLater: "Not now",
+    embedText: "This content comes from another site. It stays off until you allow: {purposes}.",
+    embedAllow: "Allow and show"
   };
 
   // locales/hi.json
@@ -69,12 +71,15 @@
     reloadTitle: "आपका विकल्प सहेज लिया गया है",
     reloadText: "इस पेज पर कुछ स्क्रिप्ट पहले से चल रही थीं। उन्हें रोकने के लिए पेज फिर से लोड करें।",
     reloadNow: "पेज फिर से लोड करें",
-    reloadLater: "अभी नहीं"
+    reloadLater: "अभी नहीं",
+    embedText: "यह सामग्री किसी दूसरी साइट से आती है। जब तक आप इनकी अनुमति नहीं देते, यह बंद रहेगी: {purposes}।",
+    embedAllow: "अनुमति दें और दिखाएँ"
   };
 
   // src/styles.js
   var styles_default = `
 :host{all:initial}
+:host([data-consent-placeholder]){display:block}
 *{box-sizing:border-box}
 .root{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;color:var(--ck-text)}
 [hidden]{display:none!important}
@@ -117,6 +122,8 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
 .reopen{position:fixed;bottom:12px;left:12px;z-index:2147483646;min-height:40px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .reopen.right{left:auto;right:12px}
 :focus-visible{outline:3px solid var(--ck-text);outline-offset:2px;box-shadow:0 0 0 2px var(--ck-bg)}
+.embed{display:flex;flex-direction:column;gap:10px;align-items:flex-start;justify-content:center;padding:18px 20px;border:1px solid var(--ck-control);border-radius:var(--ck-radius);background:var(--ck-bg)}
+.embed p{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:820px){.bottom .actions{grid-template-columns:1fr 1fr 1fr}.bottom .wide{grid-column:auto}}
 @media(prefers-reduced-motion:no-preference){dialog[open].enter{animation:ck .22s ease-out}@keyframes ck{from{transform:translateY(16px)}}}
@@ -142,6 +149,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     reopenPosition: "left",
     reload: "ask",
     googleConsentMode: false,
+    placeholders: false,
     theme: {},
     links: {},
     contact: {},
@@ -159,6 +167,8 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
   var reopenBtn;
   var statusEl;
   var observer;
+  var sheet;
+  var holders = /* @__PURE__ */ new Map();
   var view = null;
   var opener = null;
   var ran = /* @__PURE__ */ new Set();
@@ -278,7 +288,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
       noticeVersion: String(cfg.noticeVersion),
       fingerprint: fingerprint(),
       language: lang,
-      kit: "0.1.1"
+      kit: "0.2.0"
     };
     try {
       localStorage.setItem(cfg.storageKey, JSON.stringify({ ...record, history }));
@@ -292,6 +302,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     clearDenied();
     unloadEmbeds();
     activate();
+    syncPlaceholders(true);
     const detail = { purposes: state(), withdrawn, record: getRecord() };
     emit("change", detail);
     if (withdrawn.length) emit("withdraw", detail);
@@ -382,6 +393,63 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
       if (node.tagName !== "SCRIPT" && !allowed(node)) node.removeAttribute("src");
     });
   }
+  function dropPlaceholder(frame) {
+    holders.get(frame).remove();
+    holders.delete(frame);
+    if (frame.hasAttribute("data-consent-hidden")) {
+      frame.removeAttribute("data-consent-hidden");
+      frame.hidden = false;
+    }
+  }
+  function syncPlaceholders(redraw) {
+    for (const frame of [...holders.keys()]) {
+      if (redraw || !cfg.placeholders || !frame.isConnected || allowed(frame)) dropPlaceholder(frame);
+    }
+    if (!cfg.placeholders || !root) return;
+    doc.querySelectorAll("iframe" + SELECTOR + "[data-src]").forEach((frame) => {
+      const ids = needs(frame);
+      const known = ids.length && ids.every((id) => cfg.purposes.some((p) => p.id === id));
+      if (known && !holders.has(frame) && !allowed(frame)) holders.set(frame, placeholder(frame, ids));
+    });
+  }
+  function placeholder(frame, ids) {
+    const names = ids.filter((id) => !granted(id)).map((id) => pick(cfg.purposes.find((p) => p.id === id).name) || id);
+    const title = frame.getAttribute("title");
+    const box = el("div", { "data-consent-placeholder": ids.join(" ") });
+    const inside = box.attachShadow({ mode: "open" });
+    if (sheet) inside.adoptedStyleSheets = [sheet];
+    else inside.append(el("style", { textContent: styles_default }));
+    const panel = el(
+      "div",
+      { class: "root embed", role: "group", lang, dir: root.dir, "aria-label": title || t("embedAllow") },
+      title && el("strong", {}, title),
+      el("p", {}, t("embedText").replace("{purposes}", () => names.join(", "))),
+      el("button", {
+        type: "button",
+        class: "main",
+        "data-action": "embedAllow",
+        onclick: () => {
+          const choices = state();
+          ids.forEach((id) => {
+            choices[id] = true;
+          });
+          finish(save(choices, "embed"));
+          frame.focus();
+        }
+      }, t("embedAllow"))
+    );
+    panel.style.cssText = root.style.cssText;
+    inside.append(panel);
+    const size = (name) => /^\d+$/.test(frame.getAttribute(name) || "") ? frame.getAttribute(name) + "px" : "";
+    if (size("width")) box.style.maxWidth = size("width");
+    if (size("height")) panel.style.minHeight = "min(" + size("height") + ", 60vh)";
+    frame.before(box);
+    if (!frame.hidden) {
+      frame.hidden = true;
+      frame.setAttribute("data-consent-hidden", "");
+    }
+    return box;
+  }
   function clearDenied() {
     const off = cfg.purposes.filter((p) => !granted(p.id));
     const matcher = (names) => {
@@ -448,10 +516,11 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     host = el("div", { id: "consent-kit-root" });
     shadow = host.attachShadow({ mode: "open" });
     try {
-      const sheet = new CSSStyleSheet();
+      sheet = new CSSStyleSheet();
       sheet.replaceSync(styles_default);
       shadow.adoptedStyleSheets = [sheet];
     } catch (e) {
+      sheet = null;
       shadow.append(el("style", { textContent: styles_default }));
     }
     root = el("div", { class: "root" });
@@ -655,6 +724,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     lang = code;
     if (!root) return;
     label();
+    syncPlaceholders(true);
     if (view) show(view, choices, choices && "select");
   }
   function chooseLanguage() {
@@ -703,9 +773,11 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     mount();
     doc.querySelectorAll(SELECTOR).forEach(checkKnown);
     activate();
+    syncPlaceholders();
     observer = new MutationObserver((changes) => {
       const found = changes.some((c) => [...c.addedNodes].some((n) => n.nodeType === 1 && (n.matches(SELECTOR) || n.querySelector(SELECTOR))));
       if (found) activate();
+      if (found || holders.size && changes.some((c) => c.removedNodes.length)) syncPlaceholders();
     });
     observer.observe(doc.documentElement, { childList: true, subtree: true });
     if (record) reopenBtn.hidden = !cfg.reopenButton;
@@ -722,6 +794,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     if (!cfg) return;
     generation++;
     if (observer) observer.disconnect();
+    [...holders.keys()].forEach(dropPlaceholder);
     if (host) host.remove();
     doc.removeEventListener("click", onClick);
     window.removeEventListener("storage", onStorage);
@@ -746,7 +819,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
     else start();
   }
   var api = {
-    version: "0.1.1",
+    version: "0.2.0",
     init,
     destroy,
     open,

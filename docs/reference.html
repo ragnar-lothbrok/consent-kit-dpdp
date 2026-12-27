@@ -51,7 +51,7 @@
     <tr><td><code>async</code></td><td>script</td><td>Do not wait for this file before running the next blocked script.</td></tr>
     <tr><td><code>data-consent-open</code></td><td>any link or button</td><td>Opens the settings when clicked.</td></tr>
   </table></div>
-  <p>Blocked scripts run one at a time in page order. Elements added to the page later are picked up too. After a script has run, the kit marks it with <code>data-consent-ran</code>. Scripts that call <code>document.write</code> will not work.</p>
+  <p>Blocked scripts run one at a time in page order. Elements added to the page later are picked up too. After a script has run, the kit marks it with <code>data-consent-ran</code>. When <code>placeholders</code> is on, each placeholder box carries <code>data-consent-placeholder</code>, and an iframe the kit has hidden carries <code>data-consent-hidden</code>. The box takes its heading from the iframe's <code>title</code> and its size from the iframe's <code>width</code> and <code>height</code>. Scripts that call <code>document.write</code> will not work.</p>
 </section>
 
 <section id="options">
@@ -76,6 +76,7 @@
     <tr><td><code>reload</code></td><td><code>'ask'</code></td><td>What happens after a withdrawal when scripts have already run: offer a reload, reload at once with <code>'auto'</code>, or do nothing more with <code>'never'</code>.</td></tr>
     <tr><td><code>contact</code></td><td><code>{}</code></td><td><code>name</code> and <code>email</code> of the person who answers questions about personal data.</td></tr>
     <tr><td><code>links</code></td><td><code>{}</code></td><td>Addresses of your <code>rights</code>, <code>complaint</code> and <code>privacy</code> pages.</td></tr>
+    <tr><td><code>placeholders</code></td><td><code>false</code></td><td>Shows a box with an "Allow and show" button in place of each blocked iframe. The button allows the purposes named on that iframe for the whole site, leaves other purposes as they were, and saves a record with the action <code>embed</code>.</td></tr>
     <tr><td><code>googleConsentMode</code></td><td><code>false</code></td><td>Sends <a href="#google">Google Consent Mode v2 signals</a>.</td></tr>
   </table></div>
 </section>
@@ -103,7 +104,7 @@
   <p>All are on the global <code>ConsentKit</code> object.</p>
   <div class="scroll"><table>
     <tr><th>Member</th><th>Returns</th><th>What it does</th></tr>
-    <tr><td><code>version</code></td><td>string</td><td>The version of the file, for example <code>'0.1.1'</code>.</td></tr>
+    <tr><td><code>version</code></td><td>string</td><td>The version of the file, for example <code>'0.2.0'</code>.</td></tr>
     <tr><td><code>init(config)</code></td><td>nothing</td><td>Starts the kit, or starts it again with a new config.</td></tr>
     <tr><td><code>destroy()</code></td><td>nothing</td><td>Removes the banner and button and stops watching the page. The record stays. Blocked scripts stay blocked.</td></tr>
     <tr><td><code>open()</code></td><td>nothing</td><td>Shows the settings.</td></tr>
@@ -150,7 +151,7 @@
   "noticeVersion": "1",
   "fingerprint": "5d0c1a7e",
   "language": "hi",
-  "kit": "0.1.1",
+  "kit": "0.2.0",
   "history": []
 }</code></pre>
   <div class="scroll"><table>
@@ -158,7 +159,7 @@
     <tr><td><code>schema</code></td><td>Version of this format. Now <code>1</code>.</td></tr>
     <tr><td><code>id</code></td><td>A random id for this choice. It does not identify the visitor across sites.</td></tr>
     <tr><td><code>timestamp</code></td><td>When the choice was made, in UTC.</td></tr>
-    <tr><td><code>action</code></td><td><code>accept_all</code>, <code>reject_all</code>, <code>custom</code> or <code>withdraw</code>.</td></tr>
+    <tr><td><code>action</code></td><td><code>accept_all</code>, <code>reject_all</code>, <code>custom</code>, <code>withdraw</code>, or <code>embed</code> for a choice made with the button on a placeholder.</td></tr>
     <tr><td><code>purposes</code></td><td>Each purpose id with <code>true</code> or <code>false</code>.</td></tr>
     <tr><td><code>withdrawn</code></td><td>Ids that this choice turned off.</td></tr>
     <tr><td><code>mode</code>, <code>noticeVersion</code></td><td>Copied from the config at the time.</td></tr>
@@ -208,6 +209,7 @@
     <tr><td><code>acceptAll</code>, <code>rejectAll</code>, <code>withdrawAll</code>, <code>save</code>, <code>choose</code>, <code>close</code>, <code>download</code>, <code>reopen</code></td><td>Buttons.</td></tr>
     <tr><td><code>language</code>, <code>purposes</code>, <code>alwaysOn</code>, <code>data</code>, <code>recipients</code>, <code>retention</code></td><td>Labels.</td></tr>
     <tr><td><code>rights</code>, <code>complaint</code>, <code>complaintGdpr</code>, <code>contact</code>, <code>privacy</code></td><td>Link text.</td></tr>
+    <tr><td><code>embedText</code>, <code>embedAllow</code></td><td>The text and button of a placeholder. <code>{purposes}</code> in <code>embedText</code> is replaced by the names of the purposes still off.</td></tr>
     <tr><td><code>reloadTitle</code>, <code>reloadText</code>, <code>reloadNow</code>, <code>reloadLater</code></td><td>The reload question after a withdrawal.</td></tr>
   </table></div>
   <p>English and Hindi are built in. The Hindi has <code>reviewed: false</code>.</p>

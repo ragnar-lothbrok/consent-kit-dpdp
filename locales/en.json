@@ -30,5 +30,7 @@
   "reloadTitle": "Your choice is saved",
   "reloadText": "Some scripts were already running on this page. Reload the page to stop them.",
   "reloadNow": "Reload page",
-  "reloadLater": "Not now"
+  "reloadLater": "Not now",
+  "embedText": "This content comes from another site. It stays off until you allow: {purposes}.",
+  "embedAllow": "Allow and show"
 }

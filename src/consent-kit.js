@@ -20,6 +20,7 @@ const DEFAULTS = {
   reopenPosition: 'left',
   reload: 'ask',
   googleConsentMode: false,
+  placeholders: false,
   theme: {},
   links: {},
   contact: {},
@@ -31,7 +32,8 @@ let cfg = null;
 let record = null; // the saved record, only when it is valid for this notice
 let history = [];
 let lang = 'en';
-let host, shadow, root, dialog, reopenBtn, statusEl, observer;
+let host, shadow, root, dialog, reopenBtn, statusEl, observer, sheet;
+const holders = new Map(); // blocked iframe -> the placeholder shown in its place
 let view = null; // 'banner' | 'settings' | 'reload'
 let opener = null;
 let ran = new Set(); // purposes whose scripts have already run on this page
@@ -174,6 +176,7 @@ function apply(withdrawn) {
   clearDenied();
   unloadEmbeds();
   activate();
+  syncPlaceholders(true); // redrawn, since the purposes still off may have changed
   const detail = { purposes: state(), withdrawn, record: getRecord() };
   emit('change', detail);
   if (withdrawn.length) emit('withdraw', detail);
@@ -265,6 +268,63 @@ function unloadEmbeds() {
   });
 }
 
+/* ---------- placeholders for blocked iframes (optional) ---------- */
+
+function dropPlaceholder(frame) {
+  holders.get(frame).remove();
+  holders.delete(frame);
+  if (frame.hasAttribute('data-consent-hidden')) {
+    frame.removeAttribute('data-consent-hidden');
+    frame.hidden = false;
+  }
+}
+
+// Shows a box with an "Allow and show" button where a blocked iframe would
+// be, and takes it away again once the iframe may load.
+function syncPlaceholders(redraw) {
+  for (const frame of [...holders.keys()]) {
+    if (redraw || !cfg.placeholders || !frame.isConnected || allowed(frame)) dropPlaceholder(frame);
+  }
+  if (!cfg.placeholders || !root) return;
+  doc.querySelectorAll('iframe' + SELECTOR + '[data-src]').forEach((frame) => {
+    const ids = needs(frame);
+    const known = ids.length && ids.every((id) => cfg.purposes.some((p) => p.id === id));
+    if (known && !holders.has(frame) && !allowed(frame)) holders.set(frame, placeholder(frame, ids));
+  });
+}
+
+function placeholder(frame, ids) {
+  const names = ids.filter((id) => !granted(id)).map((id) => pick(cfg.purposes.find((p) => p.id === id).name) || id);
+  const title = frame.getAttribute('title');
+  const box = el('div', { 'data-consent-placeholder': ids.join(' ') });
+  const inside = box.attachShadow({ mode: 'open' });
+  if (sheet) inside.adoptedStyleSheets = [sheet];
+  else inside.append(el('style', { textContent: css }));
+  const panel = el('div', { class: 'root embed', role: 'group', lang, dir: root.dir, 'aria-label': title || t('embedAllow') },
+    title && el('strong', {}, title),
+    el('p', {}, t('embedText').replace('{purposes}', () => names.join(', '))),
+    el('button', {
+      type: 'button', class: 'main', 'data-action': 'embedAllow',
+      onclick: () => {
+        const choices = state();
+        ids.forEach((id) => { choices[id] = true; });
+        finish(save(choices, 'embed'));
+        frame.focus();
+      }
+    }, t('embedAllow')));
+  panel.style.cssText = root.style.cssText;
+  inside.append(panel);
+  const size = (name) => (/^\d+$/.test(frame.getAttribute(name) || '') ? frame.getAttribute(name) + 'px' : '');
+  if (size('width')) box.style.maxWidth = size('width');
+  if (size('height')) panel.style.minHeight = 'min(' + size('height') + ', 60vh)';
+  frame.before(box);
+  if (!frame.hidden) {
+    frame.hidden = true;
+    frame.setAttribute('data-consent-hidden', '');
+  }
+  return box;
+}
+
 // Deletes the first-party cookies and storage keys listed for purposes that
 // are off. "_ga*" matches every name that starts with "_ga".
 function clearDenied() {
@@ -327,10 +387,10 @@ function mount() {
   host = el('div', { id: 'consent-kit-root' });
   shadow = host.attachShadow({ mode: 'open' });
   try { // Constructed sheets are not affected by a strict style-src policy.
-    const sheet = new CSSStyleSheet();
+    sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
     shadow.adoptedStyleSheets = [sheet];
-  } catch (e) { shadow.append(el('style', { textContent: css })); }
+  } catch (e) { sheet = null; shadow.append(el('style', { textContent: css })); }
   root = el('div', { class: 'root' });
   const th = cfg.theme;
   const accent = th.accent || '#1d4ed8';
@@ -510,6 +570,7 @@ function setLanguage(code, choices) {
   lang = code;
   if (!root) return;
   label();
+  syncPlaceholders(true);
   if (view) show(view, choices, choices && 'select');
 }
 
@@ -561,9 +622,11 @@ function start() {
   mount();
   doc.querySelectorAll(SELECTOR).forEach(checkKnown);
   activate();
+  syncPlaceholders();
   observer = new MutationObserver((changes) => {
     const found = changes.some((c) => [...c.addedNodes].some((n) => n.nodeType === 1 && (n.matches(SELECTOR) || n.querySelector(SELECTOR))));
     if (found) activate();
+    if (found || (holders.size && changes.some((c) => c.removedNodes.length))) syncPlaceholders();
   });
   observer.observe(doc.documentElement, { childList: true, subtree: true });
   if (record) reopenBtn.hidden = !cfg.reopenButton;
@@ -579,6 +642,7 @@ function destroy() {
   if (!cfg) return;
   generation++;
   if (observer) observer.disconnect();
+  [...holders.keys()].forEach(dropPlaceholder);
   if (host) host.remove();
   doc.removeEventListener('click', onClick);
   window.removeEventListener('storage', onStorage);

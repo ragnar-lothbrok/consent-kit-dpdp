@@ -8,7 +8,7 @@ const model = {
   mode: 'dpdp', layout: 'full', language: 'auto', noticeVersion: '1', position: 'bottom',
   accent: '#0b5d4b', background: '#ffffff', text: '#1a1a1a',
   contactName: 'Privacy desk', contactEmail: 'privacy@example.com', rights: '/data-rights', complaint: '/complaints', privacy: '/privacy',
-  expiresDays: 365, reload: 'ask', reopenButton: true, googleConsentMode: false,
+  expiresDays: 365, reload: 'ask', reopenButton: true, googleConsentMode: false, placeholders: false,
   title: { en: '', hi: '' }, intro: { en: '', hi: '' },
   purposes: [
     {
@@ -43,7 +43,7 @@ function config() {
   const text = clean({ title: both(m.title), [introKey]: both(m.intro) });
   return {
     mode: m.mode, noticeVersion: m.noticeVersion || '1', language: m.language, position: m.position, layout: m.layout,
-    expiresDays: Math.max(0, Number(m.expiresDays) || 0), reload: m.reload, reopenButton: m.reopenButton, googleConsentMode: m.googleConsentMode,
+    expiresDays: Math.max(0, Number(m.expiresDays) || 0), reload: m.reload, reopenButton: m.reopenButton, googleConsentMode: m.googleConsentMode, ...(m.placeholders ? { placeholders: true } : {}),
     theme: { accent: m.accent, background: m.background, text: m.text },
     contact: clean({ name: m.contactName, email: m.contactEmail }),
     links: clean({ rights: m.rights, complaint: m.complaint, privacy: m.privacy }),

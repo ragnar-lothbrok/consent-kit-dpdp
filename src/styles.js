@@ -1,5 +1,6 @@
 export default `
 :host{all:initial}
+:host([data-consent-placeholder]){display:block}
 *{box-sizing:border-box}
 .root{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;color:var(--ck-text)}
 [hidden]{display:none!important}
@@ -42,6 +43,8 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radi
 .reopen{position:fixed;bottom:12px;left:12px;z-index:2147483646;min-height:40px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .reopen.right{left:auto;right:12px}
 :focus-visible{outline:3px solid var(--ck-text);outline-offset:2px;box-shadow:0 0 0 2px var(--ck-bg)}
+.embed{display:flex;flex-direction:column;gap:10px;align-items:flex-start;justify-content:center;padding:18px 20px;border:1px solid var(--ck-control);border-radius:var(--ck-radius);background:var(--ck-bg)}
+.embed p{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:820px){.bottom .actions{grid-template-columns:1fr 1fr 1fr}.bottom .wide{grid-column:auto}}
 @media(prefers-reduced-motion:no-preference){dialog[open].enter{animation:ck .22s ease-out}@keyframes ck{from{transform:translateY(16px)}}}
