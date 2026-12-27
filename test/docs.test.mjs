@@ -62,6 +62,26 @@ describe('docs pages', { concurrency: 2 }, () => {
   });
 });
 
+describe('set-up guide', () => {
+  it('gives the same steps, commands and addresses in the README and on the docs page', async () => {
+    const readme = (await read('README.md')).split('\n## Run it locally\n')[1].split('\n## ')[0];
+    const page = (await read('docs/index.html')).split('<section id="run-locally">')[1].split('</section>')[0];
+    const lines = (blocks) => blocks.flatMap((b) => b.trim().split('\n'));
+    const fromReadme = lines([...readme.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1]));
+    const fromPage = lines([...page.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => m[1]));
+    assert.ok(fromReadme.length >= 5);
+    assert.deepEqual(fromPage, fromReadme);
+    // The wording around the commands must match too, so the expected output and addresses cannot drift.
+    const text = (t) => t.replace(/```sh\n[\s\S]*?```|<pre>[\s\S]*?<\/pre>/g, '').replace(/<[^>]+>|`/g, '')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/^\s*(\d+\.|-)\s+/gm, '')
+      .split('\n').map((l) => l.trim()).filter(Boolean);
+    const pageText = text(page).filter((l) => l !== 'Run it locally' && !l.startsWith('To change the code'));
+    assert.deepEqual(pageText, text(readme));
+    const pkg = JSON.parse(await read('package.json'));
+    for (const c of fromReadme.filter((l) => l.startsWith('npm run '))) assert.ok(pkg.scripts[c.slice(8)], c);
+  });
+});
+
 describe('reference matches the code', () => {
   const source = readFile('src/consent-kit.js', 'utf8');
 

@@ -8,7 +8,7 @@ It is one script and a config object. It has no dependencies, needs no server an
 
 **[Set up your banner](https://ragnar-lothbrok.github.io/consent-kit-dpdp/)** · **[Try the demo](https://ragnar-lothbrok.github.io/consent-kit-dpdp/demo.html)** · **[Read the docs](https://ragnar-lothbrok.github.io/consent-kit-dpdp/docs/)**
 
-Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Quick start](#quick-start) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
+Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Run it locally](#run-it-locally) · [Quick start](#quick-start) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
 
 > **This is not legal advice.** Adding this script does not make a site meet the DPDP Act or the GDPR. It handles one part, asking for consent in the browser and acting on the answer. Read [what it does not cover](#what-it-does-not-cover) and ask a lawyer about your own case.
 
@@ -27,7 +27,52 @@ Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Qui
 ## Requirements
 
 - **To use it:** a website where you can edit the HTML. Nothing to install and no account. Visitors need a current browser with JavaScript on.
-- **To work on it:** Node.js 22 or newer with npm, and Google Chrome for the tests. See [Development](#development).
+- **To run it on your own machine or work on it:** see [Run it locally](#run-it-locally).
+
+## Run it locally
+
+This runs the configurator, the demo and the docs pages on your own machine. There is no server program, database or sign-in. The pages are plain files.
+
+You need Git, Node.js 22 or newer with npm, and Python 3 to serve the pages (any static file server will do). Google Chrome is needed only for the tests.
+
+1. Get the code.
+
+```sh
+git clone https://github.com/ragnar-lothbrok/consent-kit-dpdp.git
+cd consent-kit-dpdp
+```
+
+2. Install the two development tools. It should end with `found 0 vulnerabilities`.
+
+```sh
+npm install
+```
+
+3. Build the script. It prints the size of `dist/consent-kit.js` and `dist/consent-kit.min.js`. The built files are already in the repository, so this changes nothing until you edit `src/`.
+
+```sh
+npm run build
+```
+
+4. Serve the folder. It prints `Serving HTTP on 127.0.0.1 port 8793 (http://127.0.0.1:8793/) ...` and keeps running.
+
+```sh
+python3 -m http.server 8793 --bind 127.0.0.1
+```
+
+5. Open these addresses in your browser:
+
+   - `http://127.0.0.1:8793/` is the configurator, with a live preview of the banner.
+   - `http://127.0.0.1:8793/demo.html` is the demo. A banner appears at the bottom. Choose Accept all and two lines appear under "Scripts that have run on this page".
+   - `http://127.0.0.1:8793/docs/` is the documentation.
+
+6. Run the tests in a second terminal. The last lines should show `fail 0`.
+
+```sh
+npm test
+```
+
+7. To stop, press Ctrl+C in the terminal that is serving the folder. Nothing else keeps running. The demo keeps your choice in the browser; the "Forget my choice and start again" button on the demo page clears it.
 
 ## Quick start
 
@@ -243,13 +288,7 @@ Current versions of Chrome, Edge, Firefox and Safari should work. The automated 
 
 ## Development
 
-You need Node.js 22 or newer and Google Chrome.
-
-```sh
-npm install
-npm run build
-npm test
-```
+Set up as in [Run it locally](#run-it-locally). After that:
 
 - `npm run build` writes `dist/consent-kit.js` and `dist/consent-kit.min.js` and prints their sizes.
 - `npm test` runs every suite. The tests open real pages in Chrome and check which scripts ran and which requests were made. They take under a minute on a quiet machine.
@@ -268,13 +307,7 @@ CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm t
 | `test/reprompt.test.mjs` | 49 | Which config changes ask visitors again, in both `repromptOn` modes |
 | `test/readme.test.mjs` | 5 | The code examples in this README, run as written |
 | `test/pages.test.mjs` | 3 | The configurator and demo pages |
-| `test/docs.test.mjs` | 6 | The docs pages, and that the reference lists everything the code offers |
-
-To look at the configurator, demo and docs pages on your own machine, serve the folder and open `http://127.0.0.1:8793/`:
-
-```sh
-python3 -m http.server 8793 --bind 127.0.0.1
-```
+| `test/docs.test.mjs` | 7 | The docs pages, that the reference lists everything the code offers, and that the set-up steps match this README |
 
 ## Project layout
 

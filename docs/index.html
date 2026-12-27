@@ -13,7 +13,7 @@
 <header>
   <h1>consent-kit-dpdp</h1>
   <p class="lead">A consent banner that a website hosts itself. It asks visitors which uses of their personal data they allow, and keeps tracking scripts switched off until they say yes. It was written with India's Digital Personal Data Protection (DPDP) Act in mind and also has a GDPR-style mode.</p>
-  <nav aria-label="Documentation"><a href="./">Overview</a><a href="reference.html">Reference</a><a href="../">Configurator</a><a href="../demo.html">Demo</a><a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp">Source</a></nav>
+  <nav aria-label="Documentation"><a href="./">Overview</a><a href="#run-locally">Run it locally</a><a href="reference.html">Reference</a><a href="../">Configurator</a><a href="../demo.html">Demo</a><a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp">Source</a></nav>
   <p class="legal"><strong>Not legal advice.</strong> A banner does not make a site meet the DPDP Act or the GDPR by itself. See <a href="#limits">what it does not cover</a>.</p>
 </header>
 <main>
@@ -77,6 +77,33 @@ window.consentKitConfig = {
   <p>And for each script that needs consent:</p>
 <pre><code>&lt;script type="text/plain" data-consent="analytics" data-src="https://example.com/tag.js"&gt;&lt;/script&gt;</code></pre>
   <p>A real notice also needs a <code>contact</code> who answers questions about personal data. The <a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp#quick-start">README quick start</a> has a complete example, and the <a href="reference.html">reference</a> lists every option.</p>
+</section>
+<section id="run-locally">
+  <h2>Run it locally</h2>
+  <p>This runs the configurator, the demo and the docs pages on your own machine. There is no server program, database or sign-in. The pages are plain files.</p>
+  <p>You need Git, Node.js 22 or newer with npm, and Python 3 to serve the pages (any static file server will do). Google Chrome is needed only for the tests.
+</p>
+  <ol>
+    <li>Get the code.
+<pre><code>git clone https://github.com/ragnar-lothbrok/consent-kit-dpdp.git
+cd consent-kit-dpdp</code></pre></li>
+    <li>Install the two development tools. It should end with <code>found 0 vulnerabilities</code>.
+<pre><code>npm install</code></pre></li>
+    <li>Build the script. It prints the size of <code>dist/consent-kit.js</code> and <code>dist/consent-kit.min.js</code>. The built files are already in the repository, so this changes nothing until you edit <code>src/</code>.
+<pre><code>npm run build</code></pre></li>
+    <li>Serve the folder. It prints <code>Serving HTTP on 127.0.0.1 port 8793 (http://127.0.0.1:8793/) ...</code> and keeps running.
+<pre><code>python3 -m http.server 8793 --bind 127.0.0.1</code></pre></li>
+    <li>Open these addresses in your browser:
+      <ul>
+        <li><code>http://127.0.0.1:8793/</code> is the configurator, with a live preview of the banner.</li>
+        <li><code>http://127.0.0.1:8793/demo.html</code> is the demo. A banner appears at the bottom. Choose Accept all and two lines appear under "Scripts that have run on this page".</li>
+        <li><code>http://127.0.0.1:8793/docs/</code> is the documentation.</li>
+      </ul></li>
+    <li>Run the tests in a second terminal. The last lines should show <code>fail 0</code>.
+<pre><code>npm test</code></pre></li>
+    <li>To stop, press Ctrl+C in the terminal that is serving the folder. Nothing else keeps running. The demo keeps your choice in the browser; the "Forget my choice and start again" button on the demo page clears it.</li>
+  </ol>
+  <p>To change the code, see the <a href="https://github.com/ragnar-lothbrok/consent-kit-dpdp/blob/main/CONTRIBUTING.md">contribution guide</a>.</p>
 </section>
 <section id="limits">
   <h2>What it does not cover</h2>
