@@ -8,7 +8,7 @@ It is one script and a config object. It has no dependencies, needs no server an
 
 **[Set up your banner](https://ragnar-lothbrok.github.io/consent-kit-dpdp/)** · **[Try the demo](https://ragnar-lothbrok.github.io/consent-kit-dpdp/demo.html)** · **[Read the docs](https://ragnar-lothbrok.github.io/consent-kit-dpdp/docs/)**
 
-Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Run it locally](#run-it-locally) · [Quick start](#quick-start) · [Placeholders for blocked embeds](#placeholders-for-blocked-embeds) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
+Contents: [What it does](#what-it-does) · [Architecture and design](#architecture-and-design) · [Requirements](#requirements) · [Run it locally](#run-it-locally) · [Quick start](#quick-start) · [Placeholders for blocked embeds](#placeholders-for-blocked-embeds) · [Marking scripts](#marking-scripts) · [Configuration](#configuration) · [When visitors are asked again](#when-visitors-are-asked-again) · [API](#api) · [Withdrawal has limits](#withdrawal-has-limits) · [Google Consent Mode v2](#google-consent-mode-v2) · [Adding a language](#adding-a-language) · [What it does not cover](#what-it-does-not-cover) · [What is real and what is a stand-in](#what-is-real-and-what-is-a-stand-in) · [Development](#development) · [Project layout](#project-layout) · [Contributing](#contributing)
 
 > **This is not legal advice.** Adding this script does not make a site meet the DPDP Act or the GDPR. It handles one part, asking for consent in the browser and acting on the answer. Read [what it does not cover](#what-it-does-not-cover) and ask a lawyer about your own case.
 
@@ -24,6 +24,249 @@ Contents: [What it does](#what-it-does) · [Requirements](#requirements) · [Run
 - Has English and Hindi text, and takes other languages from the config. **The Hindi was not written by a native speaker and needs a review before you rely on it.**
 - Can be used with a keyboard, and respects reduced motion. It has labels, roles and announcements for screen readers, but has not yet been tested with a real one.
 - Can send Google Consent Mode v2 signals, if you turn that on.
+
+## Architecture and design
+
+The kit is one script that runs inside the visitor's browser. It has no server part and no database. The rest of the repository is the pages and tools around that script.
+
+### Architecture
+
+```mermaid
+flowchart TB
+  subgraph repo["This repository"]
+    src["Source: src and locales"]
+    build["Build script: build.mjs"]
+    dist["Built script: dist/consent-kit.min.js"]
+    pages["Configurator, demo and docs pages"]
+    tests["Test suites"]
+    src --> build --> dist
+    dist --> pages
+    tests -. "drive Chrome against" .-> dist
+    tests -. "check" .-> pages
+  end
+
+  ghpages["GitHub Pages: serves the project pages"]
+  ci["GitHub Actions: runs the tests on each push"]
+  pages --> ghpages
+  tests --> ci
+
+  owner["Site owner"]
+  owner -- "copies the built script and a config" --> siteserver
+
+  siteserver["The site's own web server"]
+  others["Other companies' servers: analytics, ads, video"]
+
+  subgraph browser["Visitor's browser"]
+    page["The site's page with marked scripts and iframes"]
+    kit["consent-kit script"]
+    banner["Banner, settings and placeholders"]
+    store["localStorage: the consent record"]
+    blocked["Marked scripts and iframes"]
+    layer["dataLayer: Google consent signals, optional"]
+    page --> kit
+    kit --> banner
+    banner -- "the visitor's choice" --> kit
+    kit <--> store
+    kit -- "starts only what is allowed" --> blocked
+    kit -. "writes signals if switched on" .-> layer
+  end
+
+  siteserver -- "page, config and script" --> page
+  blocked -- "requests, only after consent" --> others
+```
+
+The kit itself sends nothing. The choice and the record stay in the browser. The only requests that follow a choice are the ones made by the site's own marked scripts and iframes once their purpose is allowed.
+
+- **consent-kit script:** reads the config, loads the saved record, shows the banner, blocks and starts marked elements, and offers the JavaScript API. Code in `src/consent-kit.js`, built to `dist/`.
+- **Banner, settings and placeholders:** drawn by the script inside shadow roots, so the page's styles and the kit's styles do not affect each other. Styles in `src/styles.js`, text in `locales/`.
+- **Consent record:** one JSON value in the browser's local storage. Written and read in `src/consent-kit.js`.
+- **Marked scripts and iframes:** the site's own tags, written with `type="text/plain"` or `data-src` and a `data-consent` purpose. They belong to the site, not to this repository.
+- **Google consent signals:** optional calls pushed onto the page's `dataLayer`. Code in `src/consent-kit.js`.
+- **Build script:** bundles the source and the two built-in languages into one file with esbuild, and can check that `dist/` is up to date. Code in `build.mjs`.
+- **Configurator:** a page that builds a config, shows it in a live preview frame and prints the code to copy. Code in `index.html` and `site/`. It passes the config to its preview frame inside the same browser tab and sends nothing anywhere.
+- **Demo:** a page with pretend tracking scripts and a pretend video. Code in `demo.html` and `site/embed.html`.
+- **Docs pages:** plain HTML with no scripts. Code in `docs/`.
+- **Test suites:** open made-up sites in Chrome, answer every request themselves and record what was requested. Code in `test/`.
+- **GitHub Pages and GitHub Actions:** outside the project. Pages serves the repository's files as they are. Actions runs `npm run check` and `npm test`, set up in `.github/workflows/test.yml`.
+
+### Main flows
+
+A first visit, where the visitor accepts:
+
+```mermaid
+sequenceDiagram
+  actor V as Visitor
+  participant P as Site page
+  participant K as consent-kit script
+  participant S as localStorage
+  participant O as Other servers
+
+  V->>P: Opens the page
+  P->>K: Loads the script with the config
+  K->>S: Reads the saved record
+  S-->>K: Nothing saved, or a record for an older notice
+  K->>P: Clears the cookies listed for purposes that are off
+  K->>V: Shows the banner with every optional purpose off
+  Note over P,O: Marked scripts and iframes have not run and nothing was requested
+  V->>K: Presses Accept all
+  K->>S: Saves the record with time, choices and notice fingerprint
+  K->>P: Sends the change event
+  K->>P: Runs the allowed scripts in page order and loads allowed iframes
+  P->>O: The site's scripts make their requests
+  K->>V: Closes the banner and leaves the Privacy choices button
+```
+
+A later visit, where the visitor withdraws:
+
+```mermaid
+sequenceDiagram
+  actor V as Visitor
+  participant K as consent-kit script
+  participant S as localStorage
+  participant P as Site page
+
+  V->>K: Opens Privacy choices and presses Withdraw all
+  K->>S: Saves a new record and moves the old one into its history
+  K->>P: Deletes the listed cookies and storage keys
+  K->>P: Removes the address of each loaded iframe and shows its placeholder if that option is on
+  K->>P: Sends the change event and then the withdraw event
+  alt Scripts for a withdrawn purpose already ran on this page
+    K->>V: Offers to reload the page
+    V->>K: Presses Reload page
+    K->>P: Reloads, and the withdrawn scripts stay blocked
+  else Nothing had run
+    K->>V: Closes the settings
+  end
+```
+
+### Data model
+
+There is no database. These are the structures the script works with.
+
+```mermaid
+classDiagram
+  class Config {
+    string mode
+    string noticeVersion
+    string repromptOn
+    string storageKey
+    number expiresDays
+    string language
+    string layout
+    string position
+    boolean reopenButton
+    string reopenPosition
+    string reload
+    boolean googleConsentMode
+    boolean placeholders
+    list showLanguages
+    map theme
+    map links
+    map contact
+    map text
+  }
+  class Purpose {
+    string id
+    boolean required
+    text name
+    text description
+    list data
+    text recipients
+    text retention
+    list cookies
+    list storage
+    list google
+  }
+  class LanguageFile {
+    string code
+    string name
+    string dir
+    boolean reviewed
+    string title
+    string acceptAll
+    string rejectAll
+  }
+  class StoredRecord {
+    number schema
+    string id
+    string timestamp
+    string action
+    map purposes
+    list withdrawn
+    string mode
+    string noticeVersion
+    string fingerprint
+    string language
+    string kit
+  }
+  class PastRecord {
+    string id
+    string timestamp
+    string action
+    map purposes
+    string fingerprint
+  }
+  class ExportFile {
+    string exportedAt
+    string site
+  }
+  class Notice {
+    string mode
+    string noticeVersion
+    string fingerprint
+    string language
+    string intro
+  }
+  class NoticePurpose {
+    string id
+    boolean required
+    string name
+    string description
+    string data
+    string recipients
+    string retention
+  }
+
+  Config "1" o-- "1..*" Purpose : purposes
+  Config "1" o-- "0..*" LanguageFile : languages
+  StoredRecord "1" o-- "0..20" PastRecord : history
+  StoredRecord ..> Purpose : one true or false per purpose id
+  StoredRecord ..> Config : fingerprint is worked out from the notice
+  ExportFile "1" --> "0..1" StoredRecord : record
+  ExportFile "1" --> "1" Notice : notice
+  Notice "1" o-- "1..*" NoticePurpose : purposes
+```
+
+`LanguageFile` shows a few of its text keys; the full list is in [`locales/en.json`](locales/en.json). `PastRecord` has the same fields as `StoredRecord`, without a history of its own. The [reference](docs/reference.html) describes every field.
+
+Where state is kept:
+
+- **Local storage:** the record and its history, as one JSON value under the key `storageKey` (default `consent-kit`). This is the only thing the kit stores. The demo uses the key `consent-kit-demo` and the configurator's preview uses `consent-kit-preview`.
+- **Memory, for the life of the page:** the config, the current language, which purposes have already had a script run, and the queue of scripts waiting their turn.
+- **Cookies and session storage:** the kit stores nothing there. It only deletes the names a purpose lists in `cookies` and `storage` while that purpose is off.
+- **The address bar:** nothing is read from it or written to it.
+- **The configurator:** keeps what you type in memory only. It is gone when the page is closed.
+
+Files read and written:
+
+- **Read at build time:** `locales/en.json` and `locales/hi.json`, flat JSON objects of text keys.
+- **Read at run time:** the config object set on the page, plus the attributes on marked elements.
+- **Written:** `consent-record.json`, the export a visitor can download. It holds the record and the notice text it refers to.
+
+A record stops counting when its fingerprint no longer matches the notice, when it is older than `expiresDays`, or when it cannot be read. The visitor is then asked again and the old record moves into the history, which keeps the last 20.
+
+### Design decisions
+
+- **Everything runs in the browser.** A site can use the kit by copying one file, and no visitor data passes through anyone else's server.
+- **Blocking uses `type="text/plain"` in the HTML.** The browser itself refuses to run such a script, so nothing depends on the kit loading first or winning a race.
+- **No dependencies at run time.** The file stays small and there is nothing else to review or keep up to date.
+- **The banner lives in a shadow root.** The site's styles cannot break it and its styles cannot leak into the site.
+- **Local storage, not a cookie, holds the record.** The record is then never sent to a server with each request. The cost is that it is not shared across subdomains.
+- **A fingerprint of the notice decides when to ask again.** Site owners do not have to remember to raise a version number when they change a purpose.
+- **Scripts run one at a time in page order.** Tags that depend on an earlier tag keep working after consent, as they would have without the kit.
+- **Withdrawal offers a reload.** A browser cannot stop a script that has started, so a reload is the only honest way to stop it.
+- **The built files are committed.** Sites can copy the script straight from the repository, and a check in CI keeps it in step with the source.
+- **Docs and README examples are tested.** The examples are run as written, so they cannot drift from the code.
 
 ## Requirements
 
